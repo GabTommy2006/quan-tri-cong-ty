@@ -1,0 +1,189 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ==========================================
+// ENUMS
+// ==========================================
+
+enum ApproverScope {
+  SAME_DEPARTMENT // Chỉ duyệt cho nhân sự cùng phòng ban (VD: Trưởng nhóm, Trưởng phòng)
+  COMPANY_WIDE    // Duyệt cấp toàn công ty (VD: Phó Giám đốc, Giám đốc)
+}
+
+enum LeaveType {
+  ANNUAL   // Nghỉ phép năm
+  SICK     // Nghỉ ốm
+  PERSONAL // Nghỉ việc riêng
+  UNPAID   // Nghỉ không lương
+}
+
+enum RequestStatus {
+  PENDING   // Đang trong luồng chờ phê duyệt
+  APPROVED  // Đã được cấp cuối cùng phê duyệt
+  REJECTED  // Đã bị từ chối ở một bước trong luồng
+  CANCELLED // Người nộp tự hủy đơn khi chưa duyệt xong
+}
+
+enum ApprovalStepStatus {
+  WAITING  // Chưa tới lượt duyệt
+  CURRENT  // Đang dừng ở bước này chờ người có thẩm quyền xử lý
+  APPROVED // Đã đồng ý
+  REJECTED // Đã từ chối
+  SKIPPED  // Tự động bỏ qua (dành cho mở rộng Phase 2)
+}
+
+// ==========================================
+// 1. NHÓM BẢNG TỔ CHỨC & NHÂN SỰ
+// ==========================================
+
+model Department {
+  id       String  @id @default(cuid())
+  code     String  @unique
+  name     String
+  parentId String?
+
+  parent   Department?  @relation("DepartmentHierarchy", fields: [parentId], references: [id])
+  children Department[] @relation("DepartmentHierarchy")
+
+  users               User[]
+  targetApprovalSteps RequestApprovalStep[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Role {
+  id          String  @id @default(cuid())
+  code        String  @unique // NV, TN, TP, PGD, GD (dùng String để Phase 2 thêm chức danh động trên UI)
+  name        String
+  level       Int     // Thứ bậc chức vụ (1: NV -> 5: GĐ)
+  description String?
+
+  users                User[]
+  workflowSteps        WorkflowStep[]
+  requestApprovalSteps RequestApprovalStep[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model User {
+  id           String  @id @default(cuid())
+  employeeCode String  @unique
+  name         String
+  email        String  @unique
+  isActive     Boolean @default(true)
+
+  departmentId String
+  roleId       String
+
+  department Department @relation(fields: [departmentId], references: [id])
+  role       Role       @relation(fields: [roleId], references: [id])
+
+  leaveRequests      LeaveRequest[]        @relation("RequesterLeaveRequests")
+  actedApprovalSteps RequestApprovalStep[] @relation("ActorApprovalSteps")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([departmentId, roleId])
+}
+
+// ==========================================
+// 2. NHÓM BẢNG ĐỊNH NGHĨA QUY TRÌNH (WORKFLOW DEFINITION)
+// ==========================================
+
+model Workflow {
+  id          String  @id @default(cuid())
+  code        String  // VD: LEAVE_REQUEST
+  name        String
+  description String?
+  version     Int     @default(1)
+  isActive    Boolean @default(true)
+
+  steps         WorkflowStep[]
+  leaveRequests LeaveRequest[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([code, version])
+}
+
+model WorkflowStep {
+  id             String        @id @default(cuid())
+  workflowId     String
+  stepOrder      Int           // Thứ tự bước: 1 -> 2 -> 3 -> 4
+  name           String        // VD: "Trưởng nhóm xem xét"
+  approverRoleId String
+  scope          ApproverScope @default(SAME_DEPARTMENT)
+
+  workflow     Workflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  approverRole Role     @relation(fields: [approverRoleId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([workflowId, stepOrder])
+}
+
+// ==========================================
+// 3. NHÓM BẢNG ĐƠN THỰC TẾ & SNAPSHOT BƯỚC DUYỆT (WORKFLOW INSTANCE)
+// ==========================================
+
+model LeaveRequest {
+  id               String        @id @default(cuid())
+  requesterId      String
+  workflowId       String
+  leaveType        LeaveType     @default(ANNUAL)
+  startDate        DateTime
+  endDate          DateTime
+  totalDays        Float
+  reason           String
+  status           RequestStatus @default(PENDING)
+  currentStepOrder Int?          // Bước hiện tại đang chờ duyệt (null khi đã APPROVED/REJECTED/CANCELLED)
+  completedAt      DateTime?
+
+  requester     User                  @relation("RequesterLeaveRequests", fields: [requesterId], references: [id])
+  workflow      Workflow              @relation(fields: [workflowId], references: [id])
+  approvalSteps RequestApprovalStep[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([requesterId, status])
+  @@index([status, currentStepOrder])
+}
+
+model RequestApprovalStep {
+  id                 String             @id @default(cuid())
+  leaveRequestId     String
+  stepOrder          Int
+  stepName           String             // Snapshot tên bước tại thời điểm nộp đơn
+  approverRoleId     String
+  scope              ApproverScope
+  targetDepartmentId String?            // Snapshot phòng ban của người nộp nếu scope = SAME_DEPARTMENT
+  status             ApprovalStepStatus @default(WAITING)
+
+  actedById String?
+  comment   String?
+  actedAt   DateTime?
+
+  leaveRequest     LeaveRequest @relation(fields: [leaveRequestId], references: [id], onDelete: Cascade)
+  approverRole     Role         @relation(fields: [approverRoleId], references: [id])
+  targetDepartment Department?  @relation(fields: [targetDepartmentId], references: [id])
+  actedBy          User?        @relation("ActorApprovalSteps", fields: [actedById], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([leaveRequestId, stepOrder])
+  @@index([status, approverRoleId, targetDepartmentId])
+}
