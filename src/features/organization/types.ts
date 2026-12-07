@@ -1,3 +1,5 @@
+import type { Prisma } from "@prisma/client";
+
 export const ROLE_CODES = {
   EMPLOYEE: "NV",
   TEAM_LEAD: "TN",
@@ -7,3 +9,10 @@ export const ROLE_CODES = {
 } as const;
 
 export type SystemRoleCode = (typeof ROLE_CODES)[keyof typeof ROLE_CODES];
+
+export type UserWithOrgContext = Prisma.UserGetPayload<{
+  include: {
+    role: true;
+    department: true;
+  };
+}>;

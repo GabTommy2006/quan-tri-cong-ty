@@ -1,0 +1,476 @@
+import {
+  ApprovalStepStatus,
+  LeaveType,
+  RequestStatus,
+} from "@prisma/client";
+import { db } from "@/lib/db";
+import { WORKFLOW_CODES, WorkflowError } from "../types";
+import { getActiveWorkflowByCode } from "./queries";
+import {
+  buildInitialStepSnapshots,
+  canUserActOnStep,
+  findEligibleApproversForStep,
+} from "./resolver";
+
+export interface SubmitLeaveRequestInput {
+  requesterId: string;
+  leaveType: LeaveType;
+  startDate: Date;
+  endDate: Date;
+  totalDays: number;
+  reason: string;
+}
+
+export interface ApproveStepInput {
+  requestId: string;
+  actorId: string;
+  comment?: string;
+}
+
+export interface RejectStepInput {
+  requestId: string;
+  actorId: string;
+  reason: string;
+}
+
+export interface CancelRequestInput {
+  requestId: string;
+  actorId: string;
+}
+
+/**
+ * 1. NỘP ĐƠN MỚI:
+ * Tạo bản ghi LeaveRequest + Snapshot toàn bộ các bước từ Workflow hiện hành vào RequestApprovalStep,
+ * đồng thời kích hoạt bước hợp lệ đầu tiên sang trạng thái CURRENT.
+ */
+export async function submitLeaveRequestWorkflow(input: SubmitLeaveRequestInput) {
+  return db.$transaction(async (tx) => {
+    const requester = await tx.user.findFirst({
+      where: {
+        id: input.requesterId,
+        isActive: true,
+      },
+      include: {
+        role: true,
+        department: true,
+      },
+    });
+
+    if (!requester) {
+      throw new WorkflowError(
+        "Không tìm thấy thông tin người nộp đơn hoặc tài khoản đã bị vô hiệu hóa.",
+        "FORBIDDEN"
+      );
+    }
+
+    const activeWorkflow = await getActiveWorkflowByCode(
+      WORKFLOW_CODES.LEAVE_REQUEST,
+      tx
+    );
+
+    if (!activeWorkflow || activeWorkflow.steps.length === 0) {
+      throw new WorkflowError(
+        "Hệ thống chưa cấu hình quy trình phê duyệt nghỉ phép đang hoạt động.",
+        "WORKFLOW_NOT_FOUND"
+      );
+    }
+
+    const { snapshots, firstActiveStepOrder } = await buildInitialStepSnapshots(
+      tx,
+      requester,
+      activeWorkflow.steps
+    );
+
+    const createdRequest = await tx.leaveRequest.create({
+      data: {
+        requesterId: requester.id,
+        workflowId: activeWorkflow.id,
+        leaveType: input.leaveType,
+        startDate: input.startDate,
+        endDate: input.endDate,
+        totalDays: input.totalDays,
+        reason: input.reason.trim(),
+        status: RequestStatus.PENDING,
+        currentStepOrder: firstActiveStepOrder,
+        approvalSteps: {
+          create: snapshots,
+        },
+      },
+      include: {
+        requester: {
+          include: {
+            role: true,
+            department: true,
+          },
+        },
+        approvalSteps: {
+          orderBy: {
+            stepOrder: "asc",
+          },
+          include: {
+            approverRole: true,
+            targetDepartment: true,
+            actedBy: true,
+          },
+        },
+      },
+    });
+
+    return createdRequest;
+  });
+}
+
+/**
+ * 2. PHÊ DUYỆT BƯỚC HIỆN TẠI:
+ * - Xác thực actor đúng Role & Phạm vi phòng ban của bước CURRENT.
+ * - Đánh dấu bước hiện tại = APPROVED.
+ * - Nếu còn bước kế tiếp -> mở khóa bước kế tiếp sang CURRENT.
+ * - Nếu đã là bước cuối cùng (Giám đốc duyệt) -> chốt đơn chính thức APPROVED.
+ */
+export async function approveRequestStep(input: ApproveStepInput) {
+  return db.$transaction(async (tx) => {
+    const actor = await tx.user.findFirst({
+      where: {
+        id: input.actorId,
+        isActive: true,
+      },
+      include: {
+        role: true,
+        department: true,
+      },
+    });
+
+    if (!actor) {
+      throw new WorkflowError(
+        "Tài khoản phê duyệt không hợp lệ hoặc đã ngừng hoạt động.",
+        "FORBIDDEN"
+      );
+    }
+
+    const leaveRequest = await tx.leaveRequest.findUnique({
+      where: { id: input.requestId },
+      include: {
+        approvalSteps: {
+          orderBy: { stepOrder: "asc" },
+          include: {
+            approverRole: true,
+          },
+        },
+      },
+    });
+
+    if (!leaveRequest) {
+      throw new WorkflowError("Không tìm thấy đơn xin nghỉ phép.", "REQUEST_NOT_FOUND");
+    }
+
+    if (leaveRequest.status !== RequestStatus.PENDING) {
+      throw new WorkflowError(
+        "Đơn này đã kết thúc xử lý, không thể phê duyệt thêm.",
+        "INVALID_STATE"
+      );
+    }
+
+    const currentStepIndex = leaveRequest.approvalSteps.findIndex(
+      (step) => step.status === ApprovalStepStatus.CURRENT
+    );
+
+    if (currentStepIndex === -1) {
+      throw new WorkflowError(
+        "Không tìm thấy bước đang chờ phê duyệt hợp lệ trên đơn này.",
+        "INVALID_STATE"
+      );
+    }
+
+    const currentStep = leaveRequest.approvalSteps[currentStepIndex];
+    const isFinalStep = currentStepIndex === leaveRequest.approvalSteps.length - 1;
+
+    if (!canUserActOnStep(actor, currentStep)) {
+      throw new WorkflowError(
+        `Bạn (${actor.role.name} - ${actor.department.name}) không có thẩm quyền phê duyệt bước "${currentStep.stepName}".`,
+        "FORBIDDEN"
+      );
+    }
+
+    if (!isFinalStep && actor.id === leaveRequest.requesterId) {
+      throw new WorkflowError(
+        "Người nộp đơn không thể tự phê duyệt bước trung gian của chính mình.",
+        "FORBIDDEN"
+      );
+    }
+
+    const now = new Date();
+
+    // Đánh dấu bước hiện tại là APPROVED
+    await tx.requestApprovalStep.update({
+      where: { id: currentStep.id },
+      data: {
+        status: ApprovalStepStatus.APPROVED,
+        actedById: actor.id,
+        comment: input.comment?.trim() ? input.comment.trim() : null,
+        actedAt: now,
+      },
+    });
+
+    // Tìm bước WAITING tiếp theo có nhân sự phụ trách
+    const remainingSteps = leaveRequest.approvalSteps.slice(currentStepIndex + 1);
+    let nextActivatedStep: (typeof remainingSteps)[number] | null = null;
+
+    for (let i = 0; i < remainingSteps.length; i++) {
+      const candidate = remainingSteps[i];
+      const isCandidateFinal = i === remainingSteps.length - 1;
+
+      if (candidate.status !== ApprovalStepStatus.WAITING) {
+        continue;
+      }
+
+      const eligibleApprovers = await findEligibleApproversForStep(
+        {
+          approverRoleId: candidate.approverRoleId,
+          scope: candidate.scope,
+          targetDepartmentId: candidate.targetDepartmentId,
+        },
+        {
+          client: tx,
+          excludeUserId: isCandidateFinal ? undefined : leaveRequest.requesterId,
+        }
+      );
+
+      if (eligibleApprovers.length === 0) {
+        if (!isCandidateFinal) {
+          await tx.requestApprovalStep.update({
+            where: { id: candidate.id },
+            data: {
+              status: ApprovalStepStatus.SKIPPED,
+              comment: `Tự động bỏ qua do hiện không có nhân sự giữ chức vụ ${candidate.approverRole.name} phù hợp`,
+              actedAt: now,
+            },
+          });
+          continue;
+        }
+
+        throw new WorkflowError(
+          `Không tìm thấy nhân sự giữ chức vụ ${candidate.approverRole.name} cho bước phê duyệt cuối cùng.`,
+          "NO_APPROVER_AVAILABLE"
+        );
+      }
+
+      await tx.requestApprovalStep.update({
+        where: { id: candidate.id },
+        data: {
+          status: ApprovalStepStatus.CURRENT,
+        },
+      });
+
+      nextActivatedStep = candidate;
+      break;
+    }
+
+    // Nếu còn bước tiếp theo -> cập nhật currentStepOrder; nếu hết -> chốt đơn APPROVED
+    const isFullyApproved = nextActivatedStep === null;
+
+    const updatedRequest = await tx.leaveRequest.update({
+      where: { id: leaveRequest.id },
+      data: isFullyApproved
+        ? {
+            status: RequestStatus.APPROVED,
+            currentStepOrder: null,
+            completedAt: now,
+          }
+        : {
+            currentStepOrder: nextActivatedStep!.stepOrder,
+          },
+      include: {
+        requester: {
+          include: {
+            role: true,
+            department: true,
+          },
+        },
+        approvalSteps: {
+          orderBy: { stepOrder: "asc" },
+          include: {
+            approverRole: true,
+            targetDepartment: true,
+            actedBy: true,
+          },
+        },
+      },
+    });
+
+    return {
+      request: updatedRequest,
+      approvedStepName: currentStep.stepName,
+      isFullyApproved,
+      nextStepName: nextActivatedStep?.stepName ?? null,
+    };
+  });
+}
+
+/**
+ * 3. TỪ CHỐI ĐƠN Ở BƯỚC HIỆN TẠI:
+ * - Bắt buộc kèm lý do từ chối.
+ * - Đánh dấu bước hiện tại = REJECTED và dừng toàn bộ luồng đơn (LeaveRequest.status = REJECTED).
+ */
+export async function rejectRequestStep(input: RejectStepInput) {
+  const trimmedReason = input.reason.trim();
+  if (!trimmedReason) {
+    throw new WorkflowError(
+      "Vui lòng nhập lý do từ chối để nhân viên nắm rõ nguyên nhân.",
+      "VALIDATION_ERROR"
+    );
+  }
+
+  return db.$transaction(async (tx) => {
+    const actor = await tx.user.findFirst({
+      where: {
+        id: input.actorId,
+        isActive: true,
+      },
+      include: {
+        role: true,
+        department: true,
+      },
+    });
+
+    if (!actor) {
+      throw new WorkflowError(
+        "Tài khoản phê duyệt không hợp lệ hoặc đã ngừng hoạt động.",
+        "FORBIDDEN"
+      );
+    }
+
+    const leaveRequest = await tx.leaveRequest.findUnique({
+      where: { id: input.requestId },
+      include: {
+        approvalSteps: {
+          orderBy: { stepOrder: "asc" },
+        },
+      },
+    });
+
+    if (!leaveRequest) {
+      throw new WorkflowError("Không tìm thấy đơn xin nghỉ phép.", "REQUEST_NOT_FOUND");
+    }
+
+    if (leaveRequest.status !== RequestStatus.PENDING) {
+      throw new WorkflowError(
+        "Đơn này đã kết thúc xử lý, không thể từ chối.",
+        "INVALID_STATE"
+      );
+    }
+
+    const currentStep = leaveRequest.approvalSteps.find(
+      (step) => step.status === ApprovalStepStatus.CURRENT
+    );
+
+    if (!currentStep) {
+      throw new WorkflowError(
+        "Không tìm thấy bước đang chờ phê duyệt hợp lệ trên đơn này.",
+        "INVALID_STATE"
+      );
+    }
+
+    if (!canUserActOnStep(actor, currentStep)) {
+      throw new WorkflowError(
+        `Bạn (${actor.role.name} - ${actor.department.name}) không có thẩm quyền từ chối ở bước "${currentStep.stepName}".`,
+        "FORBIDDEN"
+      );
+    }
+
+    const now = new Date();
+
+    await tx.requestApprovalStep.update({
+      where: { id: currentStep.id },
+      data: {
+        status: ApprovalStepStatus.REJECTED,
+        actedById: actor.id,
+        comment: trimmedReason,
+        actedAt: now,
+      },
+    });
+
+    const updatedRequest = await tx.leaveRequest.update({
+      where: { id: leaveRequest.id },
+      data: {
+        status: RequestStatus.REJECTED,
+        currentStepOrder: null,
+        completedAt: now,
+      },
+      include: {
+        requester: {
+          include: {
+            role: true,
+            department: true,
+          },
+        },
+        approvalSteps: {
+          orderBy: { stepOrder: "asc" },
+          include: {
+            approverRole: true,
+            targetDepartment: true,
+            actedBy: true,
+          },
+        },
+      },
+    });
+
+    return {
+      request: updatedRequest,
+      rejectedStepName: currentStep.stepName,
+    };
+  });
+}
+
+/**
+ * 4. NGƯỜI NỘP TỰ HỦY ĐƠN (Khi đơn vẫn đang PENDING):
+ */
+export async function cancelLeaveRequest(input: CancelRequestInput) {
+  return db.$transaction(async (tx) => {
+    const leaveRequest = await tx.leaveRequest.findUnique({
+      where: { id: input.requestId },
+      include: {
+        approvalSteps: true,
+      },
+    });
+
+    if (!leaveRequest) {
+      throw new WorkflowError("Không tìm thấy đơn xin nghỉ phép.", "REQUEST_NOT_FOUND");
+    }
+
+    if (leaveRequest.requesterId !== input.actorId) {
+      throw new WorkflowError(
+        "Chỉ người tạo đơn mới có quyền hủy đơn xin nghỉ phép này.",
+        "FORBIDDEN"
+      );
+    }
+
+    if (leaveRequest.status !== RequestStatus.PENDING) {
+      throw new WorkflowError(
+        "Chỉ có thể hủy đơn khi đơn vẫn đang trong quá trình chờ duyệt.",
+        "INVALID_STATE"
+      );
+    }
+
+    const now = new Date();
+
+    // Đưa bước đang CURRENT về WAITING để đơn rút khỏi hộp thư chờ duyệt của cấp quản lý
+    await tx.requestApprovalStep.updateMany({
+      where: {
+        leaveRequestId: leaveRequest.id,
+        status: ApprovalStepStatus.CURRENT,
+      },
+      data: {
+        status: ApprovalStepStatus.WAITING,
+      },
+    });
+
+    return tx.leaveRequest.update({
+      where: { id: leaveRequest.id },
+      data: {
+        status: RequestStatus.CANCELLED,
+        currentStepOrder: null,
+        completedAt: now,
+      },
+    });
+  });
+}
