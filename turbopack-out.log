@@ -1,0 +1,21 @@
+   ▲ Next.js 15.5.29 (Turbopack)
+   - Local:        http://localhost:3099
+   - Network:      http://192.168.56.1:3099
+   - Environments: .env
+
+ ✓ Starting...
+ ✓ Ready in 1580ms
+ ○ Compiling /requests ...
+ ✓ Compiled /requests in 4s
+prisma:error 
+Invalid `__TURBOPACK__imported__module__$5b$project$5d2f$src$2f$lib$2f$db$2e$ts__$5b$app$2d$rsc$5d$__$28$ecmascript$29$__["db"].user.findFirst()` invocation in
+C:\Users\Phuc Hung\quan-tri-cong-ty\.next\server\chunks\ssr\[root-of-the-server]__c28f7348._.js:79:159
+
+  76 }
+  77 async function getDefaultDemoUser() {
+  78     // Ưu tiên tài khoản Nhân viên mẫu (NV001 - Nguyễn Văn An) để bắt đầu luồng nộp đơn
+→ 79     const defaultEmployee = await __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$lib$2f$db$2e$ts__$5b$app$2d$rsc$5d$__$28$ecmascript$29$__["db"].user.findFirst(
+Can't reach database server at `ep-divine-moon-bi76rmxp-pooler.c-5.ap-southeast-1.aws.neon.tech:5432`
+
+Please make sure your database server is running at `ep-divine-moon-bi76rmxp-pooler.c-5.ap-southeast-1.aws.neon.tech:5432`.
+ GET /requests 200 in 4650ms
