@@ -45,7 +45,7 @@ export function RequestStatusBadge({ status }: { status: RequestStatus }) {
 
 export function LeaveTypeBadge({ leaveType }: { leaveType: LeaveType }) {
   return (
-    <span className="inline-flex items-center rounded-lg bg-indigo-50 px-3 py-1 text-xs font-bold text-indigo-700">
+    <span className="inline-flex items-center rounded-lg bg-blue-50 px-3 py-1 text-xs font-bold text-blue-700">
       {LEAVE_TYPE_LABELS[leaveType]}
     </span>
   );

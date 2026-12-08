@@ -4,6 +4,7 @@ import {
   RequestStatus,
 } from "@prisma/client";
 import { db } from "@/lib/db";
+import { formatDateVi } from "@/lib/format";
 import { WORKFLOW_CODES, WorkflowError } from "../types";
 import { getActiveWorkflowByCode } from "./queries";
 import {
@@ -60,6 +61,37 @@ export async function submitLeaveRequestWorkflow(input: SubmitLeaveRequestInput)
       throw new WorkflowError(
         "Không tìm thấy thông tin người nộp đơn hoặc tài khoản đã bị vô hiệu hóa.",
         "FORBIDDEN"
+      );
+    }
+
+    // Chặn nộp đơn trùng khoảng thời gian với đơn đang chờ duyệt hoặc đã được duyệt
+    const overlappingRequest = await tx.leaveRequest.findFirst({
+      where: {
+        requesterId: requester.id,
+        status: {
+          in: [RequestStatus.PENDING, RequestStatus.APPROVED],
+        },
+        startDate: {
+          lte: input.endDate,
+        },
+        endDate: {
+          gte: input.startDate,
+        },
+      },
+      orderBy: {
+        startDate: "asc",
+      },
+    });
+
+    if (overlappingRequest) {
+      const rangeLabel =
+        overlappingRequest.totalDays === 1
+          ? formatDateVi(overlappingRequest.startDate)
+          : `${formatDateVi(overlappingRequest.startDate)} – ${formatDateVi(overlappingRequest.endDate)}`;
+
+      throw new WorkflowError(
+        `Thời gian xin nghỉ bị trùng với một đơn khác của bạn (${rangeLabel}).`,
+        "VALIDATION_ERROR"
       );
     }
 

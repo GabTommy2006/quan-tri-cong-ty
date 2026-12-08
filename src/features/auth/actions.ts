@@ -11,9 +11,8 @@ import {
   SESSION_DURATION_SECONDS,
   signSessionToken,
 } from "@/lib/auth-token";
-import { DEMO_USER_COOKIE } from "@/lib/session";
 import { ROLE_CODES } from "@/features/organization/types";
-import type { ActionResult } from "@/features/organization/actions";
+import type { ActionResult } from "@/lib/action-result";
 
 const loginSchema = z.object({
   email: z
@@ -79,7 +78,6 @@ export async function loginAction(input: {
       path: "/",
       maxAge: SESSION_DURATION_SECONDS,
     });
-    cookieStore.delete(DEMO_USER_COOKIE);
 
     revalidatePath("/", "layout");
 
@@ -103,7 +101,6 @@ export async function loginAction(input: {
 export async function logoutAction(): Promise<void> {
   const cookieStore = await cookies();
   cookieStore.delete(SESSION_COOKIE_NAME);
-  cookieStore.delete(DEMO_USER_COOKIE);
   revalidatePath("/", "layout");
   redirect("/login");
 }

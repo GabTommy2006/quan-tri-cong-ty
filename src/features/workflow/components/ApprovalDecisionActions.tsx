@@ -92,7 +92,7 @@ export function ApprovalDecisionActions({
                 ? `Ghi chú cho bước ${stepName} (không bắt buộc)...`
                 : "Ghi chú phê duyệt (không bắt buộc)..."
             }
-            className="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 transition-colors hover:border-slate-300 focus:border-indigo-500 disabled:opacity-60"
+            className="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 transition-colors hover:border-slate-300 focus:border-blue-500 disabled:opacity-60"
           />
 
           <div className="flex flex-wrap items-center gap-2.5">
@@ -100,7 +100,7 @@ export function ApprovalDecisionActions({
               type="button"
               disabled={isPending}
               onClick={handleApprove}
-              className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60 sm:flex-none"
+              className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#059669] px-5 py-3 text-sm font-semibold text-white shadow-sm transition-all duration-150 hover:bg-[#047857] hover:shadow-md disabled:cursor-not-allowed disabled:opacity-60 sm:flex-none"
             >
               {isPending ? (
                 <>
@@ -122,7 +122,7 @@ export function ApprovalDecisionActions({
                 setErrorMessage(null);
                 setMode("REJECTING");
               }}
-              className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-rose-500/10 px-5 py-3 text-sm font-semibold text-rose-700 transition-colors hover:bg-rose-500/15 disabled:cursor-not-allowed disabled:opacity-60 sm:flex-none"
+              className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#FFE4E6] px-5 py-3 text-sm font-semibold text-[#BE123C] transition-all duration-150 hover:bg-[#E11D48] hover:text-white disabled:cursor-not-allowed disabled:opacity-60 sm:flex-none"
             >
               <X className="h-4 w-4" />
               <span>Từ chối</span>

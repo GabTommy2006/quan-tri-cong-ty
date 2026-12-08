@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatDateVi } from "@/lib/format";
+import { VietnameseDatePicker } from "@/components/ui/VietnameseDatePicker";
 import type { UserWithOrgContext } from "@/features/organization/types";
 import type { WorkflowStepWithRole } from "@/features/workflow/types";
 import { createLeaveRequestAction } from "../actions";
@@ -62,11 +63,42 @@ const QUICK_REASON_TEMPLATES = [
   "Nghỉ phép cá nhân theo kế hoạch đã báo trước với nhóm.",
 ];
 
-function addDaysToIso(startIso: string, daysToAdd: number): string {
-  const base = new Date(`${startIso}T00:00:00.000Z`);
-  if (Number.isNaN(base.getTime())) return startIso;
-  base.setUTCDate(base.getUTCDate() + daysToAdd);
-  return base.toISOString().slice(0, 10);
+function addWorkingDaysToIso(startIso: string, workingDaysCount: number): string {
+  const cursor = new Date(`${startIso}T00:00:00.000Z`);
+  if (Number.isNaN(cursor.getTime())) return startIso;
+
+  let counted = 0;
+  while (counted < workingDaysCount) {
+    const dow = cursor.getUTCDay();
+    if (dow !== 0 && dow !== 6) {
+      counted++;
+      if (counted === workingDaysCount) {
+        break;
+      }
+    }
+    cursor.setUTCDate(cursor.getUTCDate() + 1);
+  }
+  return cursor.toISOString().slice(0, 10);
+}
+
+function countWorkingDays(startIso: string, endIso: string): number | null {
+  if (!startIso || !endIso) return null;
+  const start = new Date(`${startIso}T00:00:00.000Z`);
+  const end = new Date(`${endIso}T00:00:00.000Z`);
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end < start) {
+    return null;
+  }
+
+  let workingDays = 0;
+  const cursor = new Date(start);
+  while (cursor <= end) {
+    const dow = cursor.getUTCDay();
+    if (dow !== 0 && dow !== 6) {
+      workingDays++;
+    }
+    cursor.setUTCDate(cursor.getUTCDate() + 1);
+  }
+  return workingDays;
 }
 
 export function LeaveRequestForm({
@@ -83,17 +115,10 @@ export function LeaveRequestForm({
   const [reason, setReason] = useState<string>("");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const computedDays = useMemo(() => {
-    if (!startDate || !endDate) return null;
-    const start = new Date(`${startDate}T00:00:00.000Z`);
-    const end = new Date(`${endDate}T00:00:00.000Z`);
-    if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
-      return null;
-    }
-    const diff =
-      Math.floor((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1;
-    return diff >= 1 ? diff : null;
-  }, [startDate, endDate]);
+  const computedDays = useMemo(
+    () => countWorkingDays(startDate, endDate),
+    [startDate, endDate]
+  );
 
   function handleStartDateChange(nextStart: string) {
     setStartDate(nextStart);
@@ -105,7 +130,7 @@ export function LeaveRequestForm({
   function handleQuickDuration(days: number) {
     const baseStart = startDate || defaultDateIso;
     setStartDate(baseStart);
-    setEndDate(addDaysToIso(baseStart, days - 1));
+    setEndDate(addWorkingDaysToIso(baseStart, days));
   }
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -170,7 +195,7 @@ export function LeaveRequestForm({
                   className={cn(
                     "flex items-start gap-3.5 rounded-2xl border-2 p-4 text-left transition-all",
                     isSelected
-                      ? "border-indigo-600 bg-indigo-50/60 shadow-sm"
+                      ? "border-blue-600 bg-blue-50/60 shadow-sm"
                       : "border-slate-200/80 bg-white/70 hover:border-slate-300 hover:bg-white"
                   )}
                 >
@@ -178,7 +203,7 @@ export function LeaveRequestForm({
                     className={cn(
                       "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors",
                       isSelected
-                        ? "bg-indigo-600 text-white"
+                        ? "bg-blue-600 text-white"
                         : "bg-slate-100 text-slate-600"
                     )}
                   >
@@ -218,8 +243,8 @@ export function LeaveRequestForm({
                     className={cn(
                       "tabular-nums rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors",
                       isMatched
-                        ? "bg-slate-900 text-white"
-                        : "bg-slate-100 text-slate-600 hover:bg-slate-200/80 hover:text-slate-900"
+                        ? "bg-[#0F172A] text-white hover:bg-[#1D4ED8]"
+                        : "bg-slate-100 text-slate-600 hover:bg-[#DBEAFE] hover:text-[#1D4ED8]"
                     )}
                   >
                     {days} ngày
@@ -237,14 +262,11 @@ export function LeaveRequestForm({
               >
                 Từ ngày
               </label>
-              <input
+              <VietnameseDatePicker
                 id="startDate"
-                type="date"
-                required
                 value={startDate}
                 disabled={isPending}
-                onChange={(e) => handleStartDateChange(e.target.value)}
-                className="tabular-nums w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-base font-medium text-slate-900 transition-colors hover:border-slate-400 focus:border-indigo-600 disabled:opacity-60"
+                onChange={handleStartDateChange}
               />
             </div>
 
@@ -255,15 +277,12 @@ export function LeaveRequestForm({
               >
                 Đến hết ngày
               </label>
-              <input
+              <VietnameseDatePicker
                 id="endDate"
-                type="date"
-                required
-                min={startDate}
                 value={endDate}
+                min={startDate}
                 disabled={isPending}
-                onChange={(e) => setEndDate(e.target.value)}
-                className="tabular-nums w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-base font-medium text-slate-900 transition-colors hover:border-slate-400 focus:border-indigo-600 disabled:opacity-60"
+                onChange={setEndDate}
               />
             </div>
           </div>
@@ -301,7 +320,7 @@ export function LeaveRequestForm({
             disabled={isPending}
             onChange={(e) => setReason(e.target.value)}
             placeholder="Nhập lý do xin nghỉ và người nhận bàn giao công việc..."
-            className="w-full resize-none rounded-xl border border-slate-300 bg-white px-4 py-3.5 text-base leading-relaxed text-slate-900 placeholder:text-slate-400 transition-colors hover:border-slate-400 focus:border-indigo-600 disabled:opacity-60"
+            className="w-full resize-none rounded-xl border border-slate-300 bg-white px-4 py-3.5 text-base leading-relaxed text-slate-900 placeholder:text-slate-400 transition-colors hover:border-slate-400 focus:border-blue-600 disabled:opacity-60"
           />
         </div>
 
@@ -316,8 +335,8 @@ export function LeaveRequestForm({
 
           <button
             type="submit"
-            disabled={isPending || computedDays === null}
-            className="inline-flex items-center gap-2.5 rounded-xl bg-slate-900 px-6 py-3.5 text-[15px] font-semibold text-white shadow-md shadow-slate-900/15 transition-all hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+            disabled={isPending || computedDays === null || computedDays === 0}
+            className="inline-flex items-center gap-2.5 rounded-xl bg-[#0F172A] px-6 py-3.5 text-[15px] font-semibold text-white shadow-md shadow-slate-900/15 transition-all duration-150 hover:bg-[#1D4ED8] hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isPending ? (
               <>
@@ -338,12 +357,16 @@ export function LeaveRequestForm({
       <aside className="surface-card space-y-6 p-7 sm:p-8 xl:sticky xl:top-10">
         <div className="flex items-center justify-between border-b border-slate-200/70 pb-5">
           <div>
-            <p className="text-sm font-medium text-slate-500">Tổng thời gian</p>
-            <p className="tabular-nums mt-1 text-4xl font-extrabold tracking-tight text-indigo-600">
-              {computedDays !== null ? `${computedDays} ngày` : "--"}
+            <p className="text-sm font-medium text-slate-500">
+              Ngày làm việc (trừ T7, CN)
+            </p>
+            <p className="tabular-nums mt-1 text-4xl font-extrabold tracking-tight text-blue-600">
+              {computedDays !== null && computedDays > 0
+                ? `${computedDays} ngày`
+                : "0 ngày"}
             </p>
           </div>
-          <span className="rounded-xl bg-indigo-50 px-3.5 py-2 text-sm font-semibold text-indigo-700">
+          <span className="rounded-xl bg-blue-50 px-3.5 py-2 text-sm font-semibold text-blue-700">
             {LEAVE_TYPE_LABELS[leaveType]}
           </span>
         </div>

@@ -40,16 +40,16 @@ export function MyRequestsTable({
   if (requests.length === 0) {
     return (
       <div className="surface-card flex flex-col items-center justify-center px-8 py-20 text-center">
-        <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600">
+        <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50 text-blue-600">
           <FileText className="h-7 w-7" />
         </div>
         <p className="mt-5 text-lg font-bold text-slate-950">
           Chưa có đơn nghỉ phép nào
         </p>
-        <Link
-          href="/requests/new"
-          className="mt-6 inline-flex items-center gap-2.5 rounded-xl bg-slate-900 px-6 py-3.5 text-[15px] font-semibold text-white shadow-md shadow-slate-900/15 transition-colors hover:bg-slate-800"
-        >
+          <Link
+            href="/requests/new"
+            className="mt-6 inline-flex items-center gap-2.5 rounded-xl bg-[#0F172A] px-6 py-3.5 text-[15px] font-semibold text-white shadow-md shadow-slate-900/15 transition-all duration-150 hover:bg-[#1D4ED8] hover:shadow-lg"
+          >
           <Plus className="h-5 w-5" />
           <span>Tạo đơn mới</span>
         </Link>
@@ -71,10 +71,10 @@ export function MyRequestsTable({
               type="button"
               onClick={() => setSelectedFilter(tab.value)}
               className={cn(
-                "inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-all",
+                "inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-all duration-150",
                 isSelected
-                  ? "bg-slate-900 text-white shadow-sm"
-                  : "bg-white/80 text-slate-700 hover:bg-white hover:text-slate-950"
+                  ? "bg-[#0F172A] text-white shadow-sm hover:bg-[#1D4ED8]"
+                  : "bg-white/85 text-slate-700 hover:bg-[#DBEAFE] hover:text-[#1D4ED8]"
               )}
             >
               <span>{tab.label}</span>

@@ -8,10 +8,18 @@ export interface SessionPayload {
 }
 
 function getAuthSecret(): string {
-  return (
-    process.env.AUTH_SECRET ||
-    "qtc-dev-fallback-secret-please-set-AUTH_SECRET-in-env"
-  );
+  const secret = process.env.AUTH_SECRET;
+  if (secret && secret.trim().length > 0) {
+    return secret;
+  }
+
+  if (process.env.NODE_ENV === "production") {
+    throw new Error(
+      "Thiếu biến môi trường AUTH_SECRET trong môi trường production."
+    );
+  }
+
+  return "qtc-dev-fallback-secret-local-only";
 }
 
 function bytesToBase64Url(bytes: Uint8Array): string {

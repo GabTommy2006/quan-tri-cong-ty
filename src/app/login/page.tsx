@@ -13,9 +13,13 @@ export default async function LoginPage() {
     );
   }
 
+  const showDemoAccounts =
+    process.env.NODE_ENV !== "production" ||
+    process.env.SHOW_DEMO_ACCOUNTS === "true";
+
   return (
     <main className="flex min-h-screen items-center justify-center px-5 py-10">
-      <LoginForm />
+      <LoginForm showDemoAccounts={showDemoAccounts} />
     </main>
   );
 }

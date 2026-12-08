@@ -3,14 +3,14 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireCurrentUser } from "@/lib/session";
-import type { ActionResult } from "@/features/organization/actions";
+import type { ActionResult } from "@/lib/action-result";
 import {
   cancelLeaveRequest,
   submitLeaveRequestWorkflow,
 } from "@/features/workflow/server/engine";
 import { WorkflowError } from "@/features/workflow/types";
 import {
-  calculateInclusiveDays,
+  calculateWorkingDays,
   createLeaveRequestSchema,
   type CreateLeaveRequestPayload,
 } from "./schemas";
@@ -28,7 +28,7 @@ export async function createLeaveRequestAction(
 
   try {
     const requester = await requireCurrentUser();
-    const { startDate, endDate, totalDays } = calculateInclusiveDays(
+    const { startDate, endDate, totalDays } = calculateWorkingDays(
       parsed.data.startDate,
       parsed.data.endDate
     );

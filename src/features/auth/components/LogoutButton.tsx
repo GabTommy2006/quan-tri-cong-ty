@@ -25,10 +25,10 @@ export function LogoutButton({ compact = false }: LogoutButtonProps) {
       onClick={handleLogout}
       title="Đăng xuất"
       className={cn(
-        "inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-colors disabled:opacity-60",
+        "inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-all duration-150 disabled:opacity-60",
         compact
-          ? "border border-slate-200/80 bg-white/90 p-2.5 text-slate-600 hover:bg-rose-50 hover:text-rose-700"
-          : "w-full bg-slate-100/90 px-3.5 py-2.5 text-xs text-slate-700 hover:bg-rose-500/10 hover:text-rose-700"
+          ? "border border-slate-200/80 bg-white/90 p-2.5 text-slate-600 hover:border-[#E11D48] hover:bg-[#E11D48] hover:text-white"
+          : "w-full bg-[#F1F5F9] px-3.5 py-2.5 text-xs text-slate-700 hover:bg-[#E11D48] hover:text-white"
       )}
     >
       {isPending ? (

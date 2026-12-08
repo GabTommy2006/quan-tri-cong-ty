@@ -1,5 +1,5 @@
 import { db } from "@/lib/db";
-import { ROLE_CODES, type UserWithOrgContext } from "../types";
+import type { UserWithOrgContext } from "../types";
 
 export async function getUserWithContextById(
   userId: string
@@ -12,40 +12,6 @@ export async function getUserWithContextById(
     include: {
       role: true,
       department: true,
-    },
-  });
-}
-
-export async function getDefaultDemoUser(): Promise<UserWithOrgContext | null> {
-  // Ưu tiên tài khoản Nhân viên mẫu (NV001 - Nguyễn Văn An) để bắt đầu luồng nộp đơn
-  const defaultEmployee = await db.user.findFirst({
-    where: {
-      isActive: true,
-      role: {
-        code: ROLE_CODES.EMPLOYEE,
-      },
-    },
-    include: {
-      role: true,
-      department: true,
-    },
-    orderBy: {
-      employeeCode: "asc",
-    },
-  });
-
-  if (defaultEmployee) {
-    return defaultEmployee;
-  }
-
-  return db.user.findFirst({
-    where: { isActive: true },
-    include: {
-      role: true,
-      department: true,
-    },
-    orderBy: {
-      createdAt: "asc",
     },
   });
 }

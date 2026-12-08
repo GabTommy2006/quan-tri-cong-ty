@@ -65,7 +65,7 @@ export default async function RequestDetailPage({
             <dl className="mt-7 divide-y divide-slate-200/70 text-base">
               <div className="flex items-center justify-between py-4">
                 <dt className="text-slate-500">Số ngày nghỉ</dt>
-                <dd className="tabular-nums text-lg font-bold text-indigo-600">
+                <dd className="tabular-nums text-lg font-bold text-blue-600">
                   {request.totalDays} ngày
                 </dd>
               </div>
@@ -109,7 +109,7 @@ export default async function RequestDetailPage({
                   Xử lý phê duyệt
                 </h2>
                 {currentStep ? (
-                  <span className="rounded-lg bg-indigo-50 px-3 py-1 text-xs font-bold text-indigo-700">
+                  <span className="rounded-lg bg-blue-50 px-3 py-1 text-xs font-bold text-blue-700">
                     Bước {currentStep.stepOrder}: {currentStep.stepName}
                   </span>
                 ) : null}

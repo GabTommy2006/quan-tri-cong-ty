@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireCurrentUser } from "@/lib/session";
-import type { ActionResult } from "@/features/organization/actions";
+import type { ActionResult } from "@/lib/action-result";
 import { approveStepSchema, rejectStepSchema } from "./schemas";
 import { approveRequestStep, rejectRequestStep } from "./server/engine";
 import { WorkflowError } from "./types";

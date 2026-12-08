@@ -72,7 +72,7 @@ export default async function DashboardLayout({
         <div className="hidden lg:block">
           <div className="space-y-3 rounded-2xl border border-slate-200/80 bg-white/90 p-4 shadow-sm">
             <div className="flex items-center gap-3.5">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-sm font-bold text-white">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-sm font-bold text-white">
                 {getInitials(currentUser.name)}
               </div>
               <div className="min-w-0 flex-1">
@@ -85,9 +85,9 @@ export default async function DashboardLayout({
               </div>
             </div>
 
-            <div className="flex items-center justify-between rounded-xl bg-indigo-50/80 px-3 py-1.5 text-xs">
+            <div className="flex items-center justify-between rounded-xl bg-blue-50/80 px-3 py-1.5 text-xs">
               <span className="text-slate-600">Chức vụ</span>
-              <span className="font-bold text-indigo-700">
+              <span className="font-bold text-blue-700">
                 {currentUser.role.name}
               </span>
             </div>

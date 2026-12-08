@@ -76,7 +76,7 @@ export function ApprovalInboxTabs({
               "tabular-nums rounded-full px-2 py-0.5 text-xs",
               activeTab === "PENDING"
                 ? "bg-white/20 text-white"
-                : "bg-indigo-100 text-indigo-700"
+                : "bg-blue-100 text-blue-700"
             )}
           >
             {pendingRequests.length}
@@ -166,7 +166,7 @@ export function ApprovalInboxTabs({
                           ? formatDateVi(req.startDate)
                           : `${formatDateVi(req.startDate)} – ${formatDateVi(req.endDate)}`}
                       </p>
-                      <span className="tabular-nums rounded-xl bg-indigo-50 px-3 py-1 text-sm font-bold text-indigo-700">
+                      <span className="tabular-nums rounded-xl bg-blue-50 px-3 py-1 text-sm font-bold text-blue-700">
                         {req.totalDays} ngày
                       </span>
                     </div>
@@ -180,7 +180,7 @@ export function ApprovalInboxTabs({
                   <div className="flex flex-wrap items-center justify-between gap-3 border-y border-slate-200/70 py-4">
                     <ApprovalStepperCompact steps={req.approvalSteps} />
                     {currentStep ? (
-                      <span className="text-xs font-bold text-indigo-600">
+                      <span className="text-xs font-bold text-blue-600">
                         Bước {currentStep.stepOrder}: {currentStep.stepName}
                       </span>
                     ) : null}

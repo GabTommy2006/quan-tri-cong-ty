@@ -59,7 +59,11 @@ const DEMO_ACCOUNTS = [
   },
 ];
 
-export function LoginForm() {
+interface LoginFormProps {
+  showDemoAccounts: boolean;
+}
+
+export function LoginForm({ showDemoAccounts }: LoginFormProps) {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -92,7 +96,14 @@ export function LoginForm() {
   }
 
   return (
-    <div className="grid w-full max-w-5xl items-stretch gap-7 lg:grid-cols-[1.15fr_1fr]">
+    <div
+      className={cn(
+        "w-full items-stretch gap-7",
+        showDemoAccounts
+          ? "grid max-w-5xl lg:grid-cols-[1.15fr_1fr]"
+          : "mx-auto max-w-md"
+      )}
+    >
       {/* CARD TRÁI: Form đăng nhập chính */}
       <section className="surface-card flex flex-col justify-center p-8 sm:p-10">
         <div className="flex items-center gap-3.5">
@@ -139,7 +150,7 @@ export function LoginForm() {
               disabled={isPending}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="ten.nv@congty.local"
-              className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3.5 text-base text-slate-900 placeholder:text-slate-400 transition-colors hover:border-slate-400 focus:border-indigo-600 disabled:opacity-60"
+              className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3.5 text-base text-slate-900 placeholder:text-slate-400 transition-colors hover:border-slate-400 focus:border-blue-600 disabled:opacity-60"
             />
           </div>
 
@@ -161,7 +172,7 @@ export function LoginForm() {
                 disabled={isPending}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Nhập mật khẩu..."
-                className="w-full rounded-xl border border-slate-300 bg-white py-3.5 pl-4 pr-12 text-base text-slate-900 placeholder:text-slate-400 transition-colors hover:border-slate-400 focus:border-indigo-600 disabled:opacity-60"
+                className="w-full rounded-xl border border-slate-300 bg-white py-3.5 pl-4 pr-12 text-base text-slate-900 placeholder:text-slate-400 transition-colors hover:border-slate-400 focus:border-blue-600 disabled:opacity-60"
               />
               <button
                 type="button"
@@ -182,7 +193,7 @@ export function LoginForm() {
           <button
             type="submit"
             disabled={isPending}
-            className="mt-2 inline-flex w-full items-center justify-center gap-2.5 rounded-xl bg-slate-900 px-6 py-3.5 text-base font-semibold text-white shadow-md shadow-slate-900/15 transition-colors hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+            className="mt-2 inline-flex w-full items-center justify-center gap-2.5 rounded-xl bg-[#0F172A] px-6 py-3.5 text-base font-semibold text-white shadow-md shadow-slate-900/15 transition-all duration-150 hover:bg-[#1D4ED8] hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isPending ? (
               <>
@@ -199,61 +210,63 @@ export function LoginForm() {
         </form>
       </section>
 
-      {/* CARD PHẢI: Danh sách tài khoản mẫu bấm điền nhanh */}
-      <aside className="surface-card flex flex-col justify-between p-7 sm:p-8">
-        <div>
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-base font-bold text-slate-950">
-              Tài khoản thử nghiệm
-            </h2>
-            <span className="tabular-nums inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">
-              <KeyRound className="h-3.5 w-3.5 text-indigo-600" />
-              <span>123456</span>
-            </span>
-          </div>
+      {/* CARD PHẢI: Danh sách tài khoản mẫu bấm điền nhanh (chỉ hiện ở dev hoặc khi bật SHOW_DEMO_ACCOUNTS=true) */}
+      {showDemoAccounts ? (
+        <aside className="surface-card flex flex-col justify-between p-7 sm:p-8">
+          <div>
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-base font-bold text-slate-950">
+                Tài khoản thử nghiệm
+              </h2>
+              <span className="tabular-nums inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">
+                <KeyRound className="h-3.5 w-3.5 text-blue-600" />
+                <span>123456</span>
+              </span>
+            </div>
 
-          <div className="mt-4 space-y-2">
-            {DEMO_ACCOUNTS.map((account) => {
-              const isSelected = email.toLowerCase() === account.email;
+            <div className="mt-4 space-y-2">
+              {DEMO_ACCOUNTS.map((account) => {
+                const isSelected = email.toLowerCase() === account.email;
 
-              return (
-                <button
-                  key={account.email}
-                  type="button"
-                  disabled={isPending}
-                  onClick={() => handleQuickFill(account.email)}
-                  className={cn(
-                    "flex w-full items-center justify-between gap-3 rounded-xl border px-3.5 py-3 text-left transition-all",
-                    isSelected
-                      ? "border-indigo-600 bg-indigo-50/70 shadow-sm"
-                      : "border-slate-200/80 bg-white/75 hover:border-slate-300 hover:bg-white"
-                  )}
-                >
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-bold text-slate-950">
-                      {account.name}
-                    </p>
-                    <p className="truncate text-xs text-slate-500">
-                      {account.roleName} · {account.department}
-                    </p>
-                  </div>
-
-                  <span
+                return (
+                  <button
+                    key={account.email}
+                    type="button"
+                    disabled={isPending}
+                    onClick={() => handleQuickFill(account.email)}
                     className={cn(
-                      "shrink-0 rounded-lg px-2.5 py-1 text-xs font-bold",
+                      "flex w-full items-center justify-between gap-3 rounded-xl border px-3.5 py-3 text-left transition-all",
                       isSelected
-                        ? "bg-indigo-600 text-white"
-                        : "bg-slate-100 text-slate-700"
+                        ? "border-blue-600 bg-blue-50/70 shadow-sm"
+                        : "border-slate-200/80 bg-white/75 hover:border-slate-300 hover:bg-white"
                     )}
                   >
-                    {account.roleCode}
-                  </span>
-                </button>
-              );
-            })}
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-bold text-slate-950">
+                        {account.name}
+                      </p>
+                      <p className="truncate text-xs text-slate-500">
+                        {account.roleName} · {account.department}
+                      </p>
+                    </div>
+
+                    <span
+                      className={cn(
+                        "shrink-0 rounded-lg px-2.5 py-1 text-xs font-bold",
+                        isSelected
+                          ? "bg-blue-600 text-white"
+                          : "bg-slate-100 text-slate-700"
+                      )}
+                    >
+                      {account.roleCode}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
-        </div>
-      </aside>
+        </aside>
+      ) : null}
     </div>
   );
 }

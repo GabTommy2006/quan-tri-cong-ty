@@ -18,7 +18,7 @@ export function ApprovalStepperCompact({ steps }: { steps: StepItem[] }) {
 
         const chipClass = {
           APPROVED: "bg-emerald-500/15 text-emerald-900 font-bold",
-          CURRENT: "bg-indigo-600 text-white font-bold shadow-sm",
+          CURRENT: "bg-blue-600 text-white font-bold shadow-sm",
           REJECTED: "bg-rose-500/15 text-rose-900 font-bold",
           SKIPPED: "bg-slate-100 text-slate-400 line-through",
           WAITING: "bg-slate-100 text-slate-500 font-medium",
@@ -74,7 +74,7 @@ export function ApprovalStepper({
 
         const nodeClass = {
           APPROVED: "bg-emerald-500 text-white",
-          CURRENT: "bg-indigo-600 text-white ring-4 ring-indigo-500/20",
+          CURRENT: "bg-blue-600 text-white ring-4 ring-blue-500/20",
           REJECTED: "bg-rose-500 text-white ring-4 ring-rose-500/20",
           SKIPPED: "bg-slate-200 text-slate-500",
           WAITING: "bg-slate-100 text-slate-500 ring-1 ring-slate-200",
@@ -125,7 +125,7 @@ export function ApprovalStepper({
                   className={cn(
                     "text-xs font-bold",
                     step.status === "APPROVED" && "text-emerald-700",
-                    step.status === "CURRENT" && "text-indigo-600",
+                    step.status === "CURRENT" && "text-blue-600",
                     step.status === "REJECTED" && "text-rose-600",
                     (step.status === "WAITING" || step.status === "SKIPPED") &&
                       "text-slate-400"

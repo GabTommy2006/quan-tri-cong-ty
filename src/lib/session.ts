@@ -8,8 +8,6 @@ import {
 } from "@/features/organization/types";
 import { SESSION_COOKIE_NAME, verifySessionToken } from "@/lib/auth-token";
 
-export const DEMO_USER_COOKIE = "qtc_demo_user_id";
-
 /**
  * Lấy thông tin nhân sự đang đăng nhập từ Signed Session Cookie.
  * Được bọc React.cache() để layout và các page con dùng chung 1 lần query DB duy nhất mỗi request.
