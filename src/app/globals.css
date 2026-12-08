@@ -6,41 +6,68 @@
   :root {
     color-scheme: light;
 
-    /* Bảng màu doanh nghiệp chuẩn (100% mã Hex) */
-    --bg-canvas: #f4f6f9;
+    /* Bảng màu Sáng: Giấy ấm & Xanh cổ vịt trầm (100% mã Hex) */
+    --bg-canvas: #f6f5f1;
     --bg-surface: #ffffff;
     --bg-surface-hover: #ffffff;
-    --border-subtle: #e2e8f0;
-    --border-hover: #cbd5e1;
-    --brand-primary: #1d4ed8;
-    --brand-soft: #eff6ff;
-    --text-primary: #0f172a;
-    --text-secondary: #475569;
-    --shadow-card: #0f172a0d;
-    --shadow-card-hover: #0f172a14;
+    --border-subtle: #e6e4dd;
+    --border-hover: #cfcbb8;
+    --brand-primary: #0f766e;
+    --brand-soft: #f0fdfa;
+    --text-primary: #18181b;
+    --text-secondary: #52525b;
+    --shadow-card: #18181b0a;
+    --shadow-card-hover: #18181b14;
+    --scrollbar-thumb: #d6d3c9;
+    --scrollbar-thumb-hover: #a8a29e;
+  }
+
+  .dark {
+    color-scheme: dark;
+
+    /* Bảng màu Tối: Than ấm & Xanh ngọc trầm (100% mã Hex) */
+    --bg-canvas: #111110;
+    --bg-surface: #191918;
+    --bg-surface-hover: #21211f;
+    --border-subtle: #2a2926;
+    --border-hover: #3f3d38;
+    --brand-primary: #14b8a6;
+    --brand-soft: #134e4a59;
+    --text-primary: #f5f5f4;
+    --text-secondary: #a1a1aa;
+    --shadow-card: #00000059;
+    --shadow-card-hover: #00000080;
+    --scrollbar-thumb: #3f3d38;
+    --scrollbar-thumb-hover: #57534e;
   }
 
   body {
     color: var(--text-primary);
-    background-color: #eef3f9;
-    /* Gradient loang đa sắc tông Doanh nghiệp bằng mã Hex 8 ký tự (Xanh dương băng + Xanh ngọc nhạt + Xám bạc) */
+    background-color: var(--bg-canvas);
     background-image:
-      radial-gradient(at 6% 8%, #93c5fd8c 0px, transparent 52%),
-      radial-gradient(at 92% 14%, #67e8f973 0px, transparent 48%),
-      radial-gradient(at 86% 88%, #99f6e47a 0px, transparent 52%),
-      radial-gradient(at 14% 90%, #bfdbfe99 0px, transparent 50%);
+      radial-gradient(at 8% 6%, #ccfbf159 0px, transparent 48%),
+      radial-gradient(at 92% 12%, #e7e5df80 0px, transparent 46%),
+      radial-gradient(at 88% 90%, #d1fae547 0px, transparent 50%),
+      radial-gradient(at 12% 92%, #ede9de80 0px, transparent 48%);
     background-attachment: fixed;
-    @apply antialiased;
+    @apply antialiased transition-colors duration-200;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
 
+  .dark body {
+    background-image:
+      radial-gradient(at 8% 8%, #134e4a38 0px, transparent 50%),
+      radial-gradient(at 92% 14%, #1c191780 0px, transparent 48%),
+      radial-gradient(at 85% 90%, #115e5933 0px, transparent 50%);
+  }
+
   ::selection {
-    background-color: #1d4ed8;
+    background-color: #0f766e;
     color: #ffffff;
   }
 
   :focus-visible {
-    outline: 2px solid #2563eb;
+    outline: 2px solid #0f766e;
     outline-offset: 2px;
   }
 
@@ -54,12 +81,12 @@
   }
 
   ::-webkit-scrollbar-thumb {
-    background-color: #cbd5e1;
+    background-color: var(--scrollbar-thumb);
     border-radius: 9999px;
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background-color: #94a3b8;
+    background-color: var(--scrollbar-thumb-hover);
   }
 }
 
@@ -71,6 +98,7 @@
     box-shadow:
       0 1px 2px var(--shadow-card),
       0 8px 24px -12px var(--shadow-card);
+    transition: background-color 200ms ease, border-color 200ms ease;
   }
 
   .surface-card-interactive {

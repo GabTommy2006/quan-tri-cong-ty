@@ -12,59 +12,97 @@ import {
   LogIn,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import {
+  getMessages,
+  translateDepartmentName,
+  translateRoleName,
+  type Locale,
+} from "@/lib/i18n";
 import { loginAction } from "../actions";
 
 const DEMO_ACCOUNTS = [
   {
-    name: "Nguyễn Văn An",
-    email: "an.nv@congty.local",
+    name: "Nguyễn Đức Toàn",
+    email: "toan.nd@congty.local",
     roleCode: "NV",
     roleName: "Nhân viên",
+    deptCode: "TECH",
     department: "Phòng Kỹ thuật",
   },
   {
-    name: "Trần Minh Tuấn",
-    email: "tuan.tm@congty.local",
+    name: "Trần Khánh Duy",
+    email: "duy.tk@congty.local",
+    roleCode: "NV",
+    roleName: "Nhân viên",
+    deptCode: "HR",
+    department: "Hành chính - Nhân sự",
+  },
+  {
+    name: "Phạm Thùy Trúc Anh",
+    email: "anh.ptt@congty.local",
     roleCode: "TN",
     roleName: "Trưởng nhóm",
+    deptCode: "TECH",
     department: "Phòng Kỹ thuật",
   },
   {
-    name: "Lê Hoàng Nam",
-    email: "nam.lh@congty.local",
+    name: "Võ Công Đạt",
+    email: "dat.vc@congty.local",
+    roleCode: "TN",
+    roleName: "Trưởng nhóm",
+    deptCode: "HR",
+    department: "Hành chính - Nhân sự",
+  },
+  {
+    name: "Nguyễn Phúc Vỉnh",
+    email: "vinh.np@congty.local",
     roleCode: "TP",
     roleName: "Trưởng phòng",
+    deptCode: "TECH",
     department: "Phòng Kỹ thuật",
   },
   {
-    name: "Phạm Thu Hà",
-    email: "ha.pt@congty.local",
+    name: "Nguyễn Hồng Minh Anh",
+    email: "anh.nhm@congty.local",
+    roleCode: "TP",
+    roleName: "Trưởng phòng",
+    deptCode: "HR",
+    department: "Hành chính - Nhân sự",
+  },
+  {
+    name: "Nguyễn Lê Khánh Quỳnh",
+    email: "quynh.nlk@congty.local",
     roleCode: "PGD",
     roleName: "Phó Giám đốc",
+    deptCode: "BOD",
     department: "Ban Giám đốc",
   },
   {
-    name: "Võ Quốc Giám",
-    email: "giam.vq@congty.local",
+    name: "Hoàng Ngô Anh Dũng",
+    email: "dung.hna@congty.local",
+    roleCode: "PGD",
+    roleName: "Phó Giám đốc",
+    deptCode: "BOD",
+    department: "Ban Giám đốc",
+  },
+  {
+    name: "Lê Huỳnh Thảo Uyên",
+    email: "uyen.lht@congty.local",
     roleCode: "GD",
     roleName: "Giám đốc",
+    deptCode: "BOD",
     department: "Ban Giám đốc",
-  },
-  {
-    name: "Đỗ Mai Linh",
-    email: "linh.dm@congty.local",
-    roleCode: "NV",
-    roleName: "Nhân viên",
-    department: "Hành chính - Nhân sự",
   },
 ];
 
 interface LoginFormProps {
   showDemoAccounts: boolean;
+  lang: Locale;
 }
 
-export function LoginForm({ showDemoAccounts }: LoginFormProps) {
+export function LoginForm({ showDemoAccounts, lang }: LoginFormProps) {
   const router = useRouter();
+  const t = getMessages(lang);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -107,28 +145,30 @@ export function LoginForm({ showDemoAccounts }: LoginFormProps) {
       {/* CARD TRÁI: Form đăng nhập chính */}
       <section className="surface-card flex flex-col justify-center p-8 sm:p-10">
         <div className="flex items-center gap-3.5">
-          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-900 text-white shadow-md shadow-slate-900/15">
+          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#18181B] text-white shadow-md shadow-slate-900/15 dark:bg-[#0F766E]">
             <Layers className="h-5 w-5" />
           </div>
           <div>
-            <p className="text-lg font-bold tracking-tight text-slate-950">
+            <p className="text-lg font-bold tracking-tight text-slate-950 dark:text-white">
               WorkFlow
             </p>
-            <p className="text-xs font-medium text-slate-500">Cổng nội bộ</p>
+            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+              {t.brandSubtitle}
+            </p>
           </div>
         </div>
 
-        <h1 className="mt-8 text-3xl font-bold tracking-tight text-slate-950">
-          Đăng nhập
+        <h1 className="mt-8 text-3xl font-bold tracking-tight text-slate-950 dark:text-white">
+          {t.login.title}
         </h1>
 
         <form onSubmit={handleSubmit} className="mt-7 space-y-5">
           {errorMessage ? (
             <div
               role="alert"
-              className="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-900"
+              className="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-900 dark:border-rose-900/60 dark:bg-rose-950/50 dark:text-rose-200"
             >
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" />
               <span>{errorMessage}</span>
             </div>
           ) : null}
@@ -136,9 +176,9 @@ export function LoginForm({ showDemoAccounts }: LoginFormProps) {
           <div className="space-y-2">
             <label
               htmlFor="email"
-              className="block text-sm font-semibold text-slate-700"
+              className="block text-sm font-semibold text-slate-700 dark:text-slate-300"
             >
-              Email công ty
+              {t.login.emailLabel}
             </label>
             <input
               id="email"
@@ -149,17 +189,17 @@ export function LoginForm({ showDemoAccounts }: LoginFormProps) {
               value={email}
               disabled={isPending}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="ten.nv@congty.local"
-              className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3.5 text-base text-slate-900 placeholder:text-slate-400 transition-colors hover:border-slate-400 focus:border-blue-600 disabled:opacity-60"
+              placeholder={t.login.emailPlaceholder}
+              className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3.5 text-base text-slate-900 placeholder:text-slate-400 transition-colors hover:border-slate-400 focus:border-[#0F766E] disabled:opacity-60 dark:border-slate-700 dark:bg-[#111110] dark:text-white dark:placeholder:text-slate-500 dark:hover:border-slate-600"
             />
           </div>
 
           <div className="space-y-2">
             <label
               htmlFor="password"
-              className="block text-sm font-semibold text-slate-700"
+              className="block text-sm font-semibold text-slate-700 dark:text-slate-300"
             >
-              Mật khẩu
+              {t.login.passwordLabel}
             </label>
             <div className="relative">
               <input
@@ -171,15 +211,15 @@ export function LoginForm({ showDemoAccounts }: LoginFormProps) {
                 value={password}
                 disabled={isPending}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Nhập mật khẩu..."
-                className="w-full rounded-xl border border-slate-300 bg-white py-3.5 pl-4 pr-12 text-base text-slate-900 placeholder:text-slate-400 transition-colors hover:border-slate-400 focus:border-blue-600 disabled:opacity-60"
+                placeholder={t.login.passwordPlaceholder}
+                className="w-full rounded-xl border border-slate-300 bg-white py-3.5 pl-4 pr-12 text-base text-slate-900 placeholder:text-slate-400 transition-colors hover:border-slate-400 focus:border-[#0F766E] disabled:opacity-60 dark:border-slate-700 dark:bg-[#111110] dark:text-white dark:placeholder:text-slate-500 dark:hover:border-slate-600"
               />
               <button
                 type="button"
                 tabIndex={-1}
-                aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+                aria-label={showPassword ? "Hide password" : "Show password"}
                 onClick={() => setShowPassword((prev) => !prev)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
+                className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
               >
                 {showPassword ? (
                   <EyeOff className="h-5 w-5" />
@@ -193,38 +233,38 @@ export function LoginForm({ showDemoAccounts }: LoginFormProps) {
           <button
             type="submit"
             disabled={isPending}
-            className="mt-2 inline-flex w-full items-center justify-center gap-2.5 rounded-xl bg-[#0F172A] px-6 py-3.5 text-base font-semibold text-white shadow-md shadow-slate-900/15 transition-all duration-150 hover:bg-[#1D4ED8] hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-60"
+            className="mt-2 inline-flex w-full items-center justify-center gap-2.5 rounded-xl bg-[#18181B] px-6 py-3.5 text-base font-semibold text-white shadow-md shadow-slate-900/15 transition-all duration-150 hover:bg-[#0F766E] hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-60 dark:bg-[#0F766E] dark:hover:bg-[#0D9488]"
           >
             {isPending ? (
               <>
                 <Loader2 className="h-5 w-5 animate-spin" />
-                <span>Đang xác thực...</span>
+                <span>{t.login.submitting}</span>
               </>
             ) : (
               <>
                 <LogIn className="h-5 w-5" />
-                <span>Đăng nhập</span>
+                <span>{t.login.submit}</span>
               </>
             )}
           </button>
         </form>
       </section>
 
-      {/* CARD PHẢI: Danh sách tài khoản mẫu bấm điền nhanh (chỉ hiện ở dev hoặc khi bật SHOW_DEMO_ACCOUNTS=true) */}
+      {/* CARD PHẢI: Danh sách tài khoản mẫu bấm điền nhanh */}
       {showDemoAccounts ? (
         <aside className="surface-card flex flex-col justify-between p-7 sm:p-8">
           <div>
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-base font-bold text-slate-950">
-                Tài khoản thử nghiệm
+              <h2 className="text-base font-bold text-slate-950 dark:text-white">
+                {t.login.demoAccountsTitle}
               </h2>
-              <span className="tabular-nums inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">
-                <KeyRound className="h-3.5 w-3.5 text-blue-600" />
+              <span className="tabular-nums inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700 dark:bg-[#1E293B] dark:text-slate-200">
+                <KeyRound className="h-3.5 w-3.5 text-[#0F766E] dark:text-teal-400" />
                 <span>123456</span>
               </span>
             </div>
 
-            <div className="mt-4 space-y-2">
+            <div className="mt-4 max-h-[380px] space-y-2 overflow-y-auto pr-1">
               {DEMO_ACCOUNTS.map((account) => {
                 const isSelected = email.toLowerCase() === account.email;
 
@@ -237,16 +277,22 @@ export function LoginForm({ showDemoAccounts }: LoginFormProps) {
                     className={cn(
                       "flex w-full items-center justify-between gap-3 rounded-xl border px-3.5 py-3 text-left transition-all",
                       isSelected
-                        ? "border-blue-600 bg-blue-50/70 shadow-sm"
-                        : "border-slate-200/80 bg-white/75 hover:border-slate-300 hover:bg-white"
+                        ? "border-[#0F766E] bg-teal-50/70 shadow-sm dark:border-teal-500 dark:bg-[#134E4A]/40"
+                        : "border-slate-200/80 bg-white/75 hover:border-slate-300 hover:bg-white dark:border-slate-800 dark:bg-[#111110]/60 dark:hover:border-slate-700 dark:hover:bg-[#21211F]"
                     )}
                   >
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-bold text-slate-950">
+                      <p className="truncate text-sm font-bold text-slate-950 dark:text-white">
                         {account.name}
                       </p>
-                      <p className="truncate text-xs text-slate-500">
-                        {account.roleName} · {account.department}
+                      <p className="truncate text-xs text-slate-500 dark:text-slate-400">
+                        {translateRoleName(account.roleCode, account.roleName, lang)}{" "}
+                        ·{" "}
+                        {translateDepartmentName(
+                          account.deptCode,
+                          account.department,
+                          lang
+                        )}
                       </p>
                     </div>
 
@@ -254,8 +300,8 @@ export function LoginForm({ showDemoAccounts }: LoginFormProps) {
                       className={cn(
                         "shrink-0 rounded-lg px-2.5 py-1 text-xs font-bold",
                         isSelected
-                          ? "bg-blue-600 text-white"
-                          : "bg-slate-100 text-slate-700"
+                          ? "bg-[#0F766E] text-white"
+                          : "bg-slate-100 text-slate-700 dark:bg-[#1E293B] dark:text-slate-300"
                       )}
                     >
                       {account.roleCode}

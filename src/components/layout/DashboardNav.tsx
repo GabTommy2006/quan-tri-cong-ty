@@ -5,18 +5,22 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { CheckCircle2, FileText, Loader2, PlusCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { getMessages, type Locale } from "@/lib/i18n";
 
 interface DashboardNavProps {
   canApprove: boolean;
   pendingApprovalCount: number;
+  lang: Locale;
 }
 
 export function DashboardNav({
   canApprove,
   pendingApprovalCount,
+  lang,
 }: DashboardNavProps) {
   const pathname = usePathname();
   const [pendingHref, setPendingHref] = useState<string | null>(null);
+  const t = getMessages(lang);
 
   useEffect(() => {
     setPendingHref(null);
@@ -27,7 +31,7 @@ export function DashboardNav({
       ? [
           {
             href: "/approvals",
-            label: "Cần phê duyệt",
+            label: t.nav.approvals,
             icon: CheckCircle2,
             isActive: pathname.startsWith("/approvals"),
             badge: pendingApprovalCount > 0 ? pendingApprovalCount : undefined,
@@ -36,7 +40,7 @@ export function DashboardNav({
       : []),
     {
       href: "/requests",
-      label: "Đơn của tôi",
+      label: t.nav.myRequests,
       icon: FileText,
       isActive:
         pathname === "/requests" ||
@@ -44,7 +48,7 @@ export function DashboardNav({
     },
     {
       href: "/requests/new",
-      label: "Tạo đơn mới",
+      label: t.nav.newRequest,
       icon: PlusCircle,
       isActive: pathname === "/requests/new",
     },
@@ -57,7 +61,7 @@ export function DashboardNav({
           aria-hidden="true"
           className="fixed inset-x-0 top-0 z-50 h-1 overflow-hidden bg-transparent"
         >
-          <div className="animate-route-progress h-full w-full bg-gradient-to-r from-[#1D4ED8] via-[#0EA5E9] to-[#06B6D4]" />
+          <div className="animate-route-progress h-full w-full bg-gradient-to-r from-[#0F766E] via-[#0D9488] to-[#14B8A6]" />
         </div>
       ) : null}
 
@@ -82,8 +86,8 @@ export function DashboardNav({
               className={cn(
                 "group flex items-center justify-between rounded-xl px-4 py-3 text-[15px] font-semibold transition-all duration-150 active:scale-[0.98]",
                 isVisuallyActive
-                  ? "bg-[#0F172A] text-white shadow-md shadow-slate-900/15 hover:bg-[#1D4ED8]"
-                  : "text-slate-700 hover:bg-[#DBEAFE] hover:text-[#1D4ED8]"
+                  ? "bg-[#18181B] text-white shadow-md shadow-slate-900/15 hover:bg-[#0F766E] dark:bg-[#0F766E] dark:hover:bg-[#0D9488]"
+                  : "text-slate-700 hover:bg-[#CCFBF1] hover:text-[#0F766E] dark:text-slate-300 dark:hover:bg-[#134E4A]/50 dark:hover:text-white"
               )}
             >
               <span className="flex items-center gap-3.5">
@@ -95,7 +99,7 @@ export function DashboardNav({
                       "h-5 w-5 shrink-0 transition-colors",
                       isVisuallyActive
                         ? "text-white"
-                        : "text-slate-500 group-hover:text-[#1D4ED8]"
+                        : "text-slate-500 group-hover:text-[#0F766E] dark:text-slate-400 dark:group-hover:text-white"
                     )}
                   />
                 )}
@@ -108,7 +112,7 @@ export function DashboardNav({
                     "tabular-nums inline-flex min-w-6 items-center justify-center rounded-full px-2 py-0.5 text-xs font-bold",
                     isVisuallyActive
                       ? "bg-white/20 text-white"
-                      : "bg-[#1D4ED8] text-white"
+                      : "bg-[#0F766E] text-white"
                   )}
                 >
                   {item.badge}

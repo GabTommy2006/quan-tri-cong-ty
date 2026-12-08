@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { AlertCircle, Check, Loader2, X } from "lucide-react";
+import { getMessages, type Locale } from "@/lib/i18n";
 import {
   approveLeaveRequestAction,
   rejectLeaveRequestAction,
@@ -11,15 +12,18 @@ import {
 interface ApprovalDecisionActionsProps {
   requestId: string;
   stepName?: string;
+  lang?: Locale;
   onSuccess?: (message: string) => void;
 }
 
 export function ApprovalDecisionActions({
   requestId,
   stepName,
+  lang = "vi",
   onSuccess,
 }: ApprovalDecisionActionsProps) {
   const router = useRouter();
+  const t = getMessages(lang);
   const [mode, setMode] = useState<"DEFAULT" | "REJECTING">("DEFAULT");
   const [approveComment, setApproveComment] = useState("");
   const [rejectReason, setRejectReason] = useState("");
@@ -72,9 +76,9 @@ export function ApprovalDecisionActions({
       {errorMessage ? (
         <div
           role="alert"
-          className="flex items-start gap-2 rounded-xl bg-rose-500/10 px-3.5 py-2.5 text-sm text-rose-900"
+          className="flex items-start gap-2 rounded-xl bg-rose-500/10 px-3.5 py-2.5 text-sm text-rose-900 dark:bg-rose-950/50 dark:text-rose-200"
         >
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" />
           <span>{errorMessage}</span>
         </div>
       ) : null}
@@ -88,11 +92,11 @@ export function ApprovalDecisionActions({
             maxLength={500}
             onChange={(e) => setApproveComment(e.target.value)}
             placeholder={
-              stepName
+              lang === "vi" && stepName
                 ? `Ghi chú cho bước ${stepName} (không bắt buộc)...`
-                : "Ghi chú phê duyệt (không bắt buộc)..."
+                : t.approvals.approvePlaceholder
             }
-            className="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 transition-colors hover:border-slate-300 focus:border-blue-500 disabled:opacity-60"
+            className="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 transition-colors hover:border-slate-300 focus:border-[#0F766E] disabled:opacity-60 dark:border-slate-700 dark:bg-[#111110] dark:text-white dark:placeholder:text-slate-500"
           />
 
           <div className="flex flex-wrap items-center gap-2.5">
@@ -105,12 +109,12 @@ export function ApprovalDecisionActions({
               {isPending ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  <span>Đang xử lý...</span>
+                  <span>{t.approvals.processing}</span>
                 </>
               ) : (
                 <>
                   <Check className="h-4 w-4" />
-                  <span>Phê duyệt</span>
+                  <span>{t.approvals.approveButton}</span>
                 </>
               )}
             </button>
@@ -122,23 +126,23 @@ export function ApprovalDecisionActions({
                 setErrorMessage(null);
                 setMode("REJECTING");
               }}
-              className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#FFE4E6] px-5 py-3 text-sm font-semibold text-[#BE123C] transition-all duration-150 hover:bg-[#E11D48] hover:text-white disabled:cursor-not-allowed disabled:opacity-60 sm:flex-none"
+              className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#FFE4E6] px-5 py-3 text-sm font-semibold text-[#BE123C] transition-all duration-150 hover:bg-[#E11D48] hover:text-white disabled:cursor-not-allowed disabled:opacity-60 dark:bg-rose-950/60 dark:text-rose-300 dark:hover:bg-[#E11D48] dark:hover:text-white sm:flex-none"
             >
               <X className="h-4 w-4" />
-              <span>Từ chối</span>
+              <span>{t.approvals.rejectButton}</span>
             </button>
           </div>
         </div>
       ) : (
         <form
           onSubmit={handleReject}
-          className="space-y-3 rounded-2xl bg-rose-500/[0.06] p-4"
+          className="space-y-3 rounded-2xl bg-rose-500/[0.06] p-4 dark:bg-rose-950/30"
         >
           <label
             htmlFor={`reject-reason-${requestId}`}
-            className="block text-sm font-semibold text-rose-950"
+            className="block text-sm font-semibold text-rose-950 dark:text-rose-200"
           >
-            Lý do từ chối
+            {t.approvals.rejectReasonLabel}
           </label>
           <textarea
             id={`reject-reason-${requestId}`}
@@ -149,8 +153,8 @@ export function ApprovalDecisionActions({
             value={rejectReason}
             disabled={isPending}
             onChange={(e) => setRejectReason(e.target.value)}
-            placeholder="Nhập lý do từ chối đơn (tối thiểu 3 ký tự)..."
-            className="w-full resize-none rounded-xl border border-rose-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-rose-500 disabled:opacity-60"
+            placeholder={t.approvals.rejectReasonPlaceholder}
+            className="w-full resize-none rounded-xl border border-rose-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-rose-500 disabled:opacity-60 dark:border-rose-900 dark:bg-[#111110] dark:text-white dark:placeholder:text-slate-500"
           />
           <div className="flex items-center justify-end gap-2">
             <button
@@ -160,9 +164,9 @@ export function ApprovalDecisionActions({
                 setErrorMessage(null);
                 setMode("DEFAULT");
               }}
-              className="rounded-xl px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-white/70"
+              className="rounded-xl px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-white/70 dark:text-slate-300 dark:hover:bg-slate-800"
             >
-              Quay lại
+              {t.approvals.back}
             </button>
             <button
               type="submit"
@@ -172,10 +176,10 @@ export function ApprovalDecisionActions({
               {isPending ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  <span>Đang gửi...</span>
+                  <span>{t.approvals.sending}</span>
                 </>
               ) : (
-                <span>Xác nhận từ chối</span>
+                <span>{t.approvals.confirmReject}</span>
               )}
             </button>
           </div>

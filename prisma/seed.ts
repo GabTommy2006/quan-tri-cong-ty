@@ -45,64 +45,80 @@ async function main() {
     create: { code: "HR", name: "Phòng Hành chính - Nhân sự", parentId: bodDept.id },
   });
 
-  // 3. Khởi tạo Nhân sự mẫu (Đủ 5 mắt xích: NV -> TN -> TP -> PGĐ -> GĐ)
+  // Đồng bộ mã cũ (PGD01 -> PGĐ001, GD001 -> GĐ001) để không làm mất lịch sử đơn cũ
+  await prisma.user.updateMany({
+    where: { employeeCode: "PGD01" },
+    data: { employeeCode: "PGĐ001" },
+  });
+  await prisma.user.updateMany({
+    where: { employeeCode: "GD001" },
+    data: { employeeCode: "GĐ001" },
+  });
+
+  // 3. Khởi tạo 9 Nhân sự (Đủ 5 cấp: NV -> TN -> TP -> PGĐ -> GĐ)
   const usersData = [
     {
       employeeCode: "NV001",
-      name: "Nguyễn Văn An",
-      email: "an.nv@congty.local",
+      name: "Nguyễn Đức Toàn",
+      email: "toan.nd@congty.local",
       departmentId: techDept.id,
+      roleId: rolesMap.NV,
+    },
+    {
+      employeeCode: "NV002",
+      name: "Trần Khánh Duy",
+      email: "duy.tk@congty.local",
+      departmentId: hrDept.id,
       roleId: rolesMap.NV,
     },
     {
       employeeCode: "TN001",
-      name: "Trần Minh Tuấn",
-      email: "tuan.tm@congty.local",
+      name: "Phạm Thùy Trúc Anh",
+      email: "anh.ptt@congty.local",
       departmentId: techDept.id,
+      roleId: rolesMap.TN,
+    },
+    {
+      employeeCode: "TN002",
+      name: "Võ Công Đạt",
+      email: "dat.vc@congty.local",
+      departmentId: hrDept.id,
       roleId: rolesMap.TN,
     },
     {
       employeeCode: "TP001",
-      name: "Lê Hoàng Nam",
-      email: "nam.lh@congty.local",
+      name: "Nguyễn Phúc Vỉnh",
+      email: "vinh.np@congty.local",
       departmentId: techDept.id,
       roleId: rolesMap.TP,
     },
     {
-      employeeCode: "PGD01",
-      name: "Phạm Thu Hà",
-      email: "ha.pt@congty.local",
+      employeeCode: "TP002",
+      name: "Nguyễn Hồng Minh Anh",
+      email: "anh.nhm@congty.local",
+      departmentId: hrDept.id,
+      roleId: rolesMap.TP,
+    },
+    {
+      employeeCode: "PGĐ001",
+      name: "Nguyễn Lê Khánh Quỳnh",
+      email: "quynh.nlk@congty.local",
       departmentId: bodDept.id,
       roleId: rolesMap.PGD,
     },
     {
-      employeeCode: "GD001",
-      name: "Võ Quốc Giám",
-      email: "giam.vq@congty.local",
+      employeeCode: "PGĐ002",
+      name: "Hoàng Ngô Anh Dũng",
+      email: "dung.hna@congty.local",
+      departmentId: bodDept.id,
+      roleId: rolesMap.PGD,
+    },
+    {
+      employeeCode: "GĐ001",
+      name: "Lê Huỳnh Thảo Uyên",
+      email: "uyen.lht@congty.local",
       departmentId: bodDept.id,
       roleId: rolesMap.GD,
-    },
-    // Nhân sự phòng Hành chính - Nhân sự (để kiểm chứng phân quyền theo phòng ban)
-    {
-      employeeCode: "NV002",
-      name: "Đỗ Mai Linh",
-      email: "linh.dm@congty.local",
-      departmentId: hrDept.id,
-      roleId: rolesMap.NV,
-    },
-    {
-      employeeCode: "TN002",
-      name: "Hoàng Gia Bảo",
-      email: "bao.hg@congty.local",
-      departmentId: hrDept.id,
-      roleId: rolesMap.TN,
-    },
-    {
-      employeeCode: "TP002",
-      name: "Ngô Thanh Tâm",
-      email: "tam.nt@congty.local",
-      departmentId: hrDept.id,
-      roleId: rolesMap.TP,
     },
   ];
 
@@ -198,7 +214,7 @@ async function main() {
   console.log("Seed hoàn tất:");
   console.log(`- ${rolesData.length} chức vụ (NV, TN, TP, PGD, GD)`);
   console.log("- 3 phòng ban (BOD, TECH, HR)");
-  console.log(`- ${usersData.length} nhân sự mẫu (mật khẩu mặc định: ${DEFAULT_PASSWORD})`);
+  console.log(`- ${usersData.length} nhân sự (mật khẩu mặc định: ${DEFAULT_PASSWORD})`);
   console.log(`- Quy trình ${workflow.code} v${workflow.version} với ${fixedSteps.length} bước duyệt`);
 }
 

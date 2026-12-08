@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Be_Vietnam_Pro } from "next/font/google";
+import { getUserPreferences } from "@/lib/preferences";
 import "./globals.css";
 
 const beVietnamPro = Be_Vietnam_Pro({
@@ -9,17 +10,19 @@ const beVietnamPro = Be_Vietnam_Pro({
 });
 
 export const metadata: Metadata = {
-  title: "Hệ thống Quản trị & Phê duyệt Nội bộ",
+  title: "WorkFlow — Cổng Quản trị & Phê duyệt Nội bộ",
   description: "Hệ thống xử lý quy trình phê duyệt công việc nhiều cấp trong doanh nghiệp",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const { theme, lang } = await getUserPreferences();
+
   return (
-    <html lang="vi">
+    <html lang={lang} className={theme === "dark" ? "dark" : undefined}>
       <body className={beVietnamPro.className}>{children}</body>
     </html>
   );

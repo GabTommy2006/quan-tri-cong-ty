@@ -2,6 +2,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { requireCurrentUser } from "@/lib/session";
+import { getUserPreferences } from "@/lib/preferences";
+import {
+  getMessages,
+  translateDepartmentName,
+  translateRoleName,
+} from "@/lib/i18n";
 import { formatDateTimeVi, formatDateVi } from "@/lib/format";
 import { getLeaveRequestDetailById } from "@/features/leave-requests/server/queries";
 import {
@@ -19,14 +25,18 @@ interface RequestDetailPageProps {
 export default async function RequestDetailPage({
   params,
 }: RequestDetailPageProps) {
-  const { id } = await params;
-  const currentUser = await requireCurrentUser();
+  const [{ id }, currentUser, { lang }] = await Promise.all([
+    params,
+    requireCurrentUser(),
+    getUserPreferences(),
+  ]);
   const detail = await getLeaveRequestDetailById(id, currentUser);
 
   if (!detail) {
     notFound();
   }
 
+  const t = getMessages(lang);
   const {
     request,
     currentStep,
@@ -39,65 +49,82 @@ export default async function RequestDetailPage({
     <div className="space-y-7">
       <Link
         href={canViewerApprove ? "/approvals" : "/requests"}
-        className="inline-flex items-center gap-2 text-[15px] font-semibold text-slate-600 transition-colors hover:text-slate-950"
+        className="inline-flex items-center gap-2 text-[15px] font-semibold text-slate-600 transition-colors hover:text-slate-950 dark:text-slate-400 dark:hover:text-white"
       >
         <ArrowLeft className="h-4 w-4" />
-        <span>{canViewerApprove ? "Cần phê duyệt" : "Đơn nghỉ phép"}</span>
+        <span>
+          {canViewerApprove
+            ? t.detail.backToApprovals
+            : t.detail.backToRequests}
+        </span>
       </Link>
 
       <div className="grid items-start gap-7 xl:grid-cols-[1.45fr_1fr]">
-        {/* Cột trái: Card thông tin đơn & Khung duyệt nếu người xem có thẩm quyền */}
         <div className="space-y-6">
           <section className="surface-card p-7 sm:p-9">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div className="space-y-2">
-                <LeaveTypeBadge leaveType={request.leaveType} />
-                <h1 className="tabular-nums text-3xl font-bold tracking-tight text-slate-950">
+                <LeaveTypeBadge leaveType={request.leaveType} lang={lang} />
+                <h1 className="tabular-nums text-3xl font-bold tracking-tight text-slate-950 dark:text-white">
                   {request.totalDays === 1
                     ? formatDateVi(request.startDate)
                     : `${formatDateVi(request.startDate)} – ${formatDateVi(request.endDate)}`}
                 </h1>
               </div>
 
-              <RequestStatusBadge status={request.status} />
+              <RequestStatusBadge status={request.status} lang={lang} />
             </div>
 
-            <dl className="mt-7 divide-y divide-slate-200/70 text-base">
+            <dl className="mt-7 divide-y divide-slate-200/70 text-base dark:divide-slate-800">
               <div className="flex items-center justify-between py-4">
-                <dt className="text-slate-500">Số ngày nghỉ</dt>
-                <dd className="tabular-nums text-lg font-bold text-blue-600">
-                  {request.totalDays} ngày
+                <dt className="text-slate-500 dark:text-slate-400">
+                  {t.detail.daysLabel}
+                </dt>
+                <dd className="tabular-nums text-lg font-bold text-teal-600 dark:text-teal-400">
+                  {request.totalDays} {t.requests.daysUnit}
                 </dd>
               </div>
 
               <div className="flex items-center justify-between py-4">
-                <dt className="text-slate-500">Người nộp đơn</dt>
-                <dd className="font-bold text-slate-950">
+                <dt className="text-slate-500 dark:text-slate-400">
+                  {t.detail.requesterLabel}
+                </dt>
+                <dd className="font-bold text-slate-950 dark:text-white">
                   {request.requester.name}{" "}
-                  <span className="font-medium text-slate-500">
-                    ({request.requester.department.name})
+                  <span className="font-medium text-slate-500 dark:text-slate-400">
+                    (
+                    {translateDepartmentName(
+                      request.requester.department.code,
+                      request.requester.department.name,
+                      lang
+                    )}
+                    )
                   </span>
                 </dd>
               </div>
 
               <div className="flex items-center justify-between py-4">
-                <dt className="text-slate-500">Thời gian gửi</dt>
-                <dd className="tabular-nums font-medium text-slate-800">
+                <dt className="text-slate-500 dark:text-slate-400">
+                  {t.detail.submittedAtLabel}
+                </dt>
+                <dd className="tabular-nums font-medium text-slate-800 dark:text-slate-200">
                   {formatDateTimeVi(request.createdAt)}
                 </dd>
               </div>
             </dl>
 
-            <div className="mt-6 border-t border-slate-200/70 pt-6">
-              <p className="text-sm font-bold text-slate-700">Lý do xin nghỉ</p>
-              <p className="mt-2.5 whitespace-pre-line text-base leading-relaxed text-slate-800">
+            <div className="mt-6 border-t border-slate-200/70 pt-6 dark:border-slate-800">
+              <p className="text-sm font-bold text-slate-700 dark:text-slate-300">
+                {t.detail.reasonLabel}
+              </p>
+              <p className="mt-2.5 whitespace-pre-line text-base leading-relaxed text-slate-800 dark:text-slate-200">
                 {request.reason}
               </p>
             </div>
 
             {canViewerCancel ? (
-              <div className="mt-7 border-t border-slate-200/70 pt-6">
-                <CancelRequestButton requestId={request.id} />
+              <div className="mt-7 border-t border-slate-200/70 pt-6 dark:border-slate-800">
+                <CancelRequestButton requestId={request.id} lang={lang} />
               </div>
             ) : null}
           </section>
@@ -105,12 +132,19 @@ export default async function RequestDetailPage({
           {canViewerApprove ? (
             <section className="surface-card space-y-4 p-7 sm:p-8">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="text-lg font-bold text-slate-950">
-                  Xử lý phê duyệt
+                <h2 className="text-lg font-bold text-slate-950 dark:text-white">
+                  {t.detail.decisionHeading}
                 </h2>
                 {currentStep ? (
-                  <span className="rounded-lg bg-blue-50 px-3 py-1 text-xs font-bold text-blue-700">
-                    Bước {currentStep.stepOrder}: {currentStep.stepName}
+                  <span className="rounded-lg bg-teal-50 px-3 py-1 text-xs font-bold text-teal-700 dark:bg-[#134E4A]/50 dark:text-teal-300">
+                    {t.detail.stepPrefix} {currentStep.stepOrder}:{" "}
+                    {lang === "en"
+                      ? translateRoleName(
+                          currentStep.approverRole.code,
+                          currentStep.approverRole.name,
+                          lang
+                        )
+                      : currentStep.stepName}
                   </span>
                 ) : null}
               </div>
@@ -118,19 +152,20 @@ export default async function RequestDetailPage({
               <ApprovalDecisionActions
                 requestId={request.id}
                 stepName={currentStep?.stepName}
+                lang={lang}
               />
             </section>
           ) : null}
         </div>
 
-        {/* Cột phải: Card tiến trình duyệt */}
         <section className="surface-card p-7 sm:p-8">
-          <h2 className="mb-6 text-lg font-bold text-slate-950">
-            Tiến trình phê duyệt
+          <h2 className="mb-6 text-lg font-bold text-slate-950 dark:text-white">
+            {t.detail.timelineHeading}
           </h2>
           <ApprovalStepper
             steps={request.approvalSteps}
             currentEligibleApprovers={currentEligibleApprovers}
+            lang={lang}
           />
         </section>
       </div>

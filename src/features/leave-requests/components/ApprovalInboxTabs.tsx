@@ -2,14 +2,15 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import {
-  CheckCircle2,
-  ChevronRight,
-  Inbox,
-  X,
-} from "lucide-react";
+import { CheckCircle2, ChevronRight, Inbox, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatDateTimeVi, formatDateVi } from "@/lib/format";
+import {
+  getMessages,
+  translateDepartmentName,
+  translateRoleName,
+  type Locale,
+} from "@/lib/i18n";
 import { ApprovalDecisionActions } from "@/features/workflow/components/ApprovalDecisionActions";
 import { ApprovalStepperCompact } from "@/features/workflow/components/ApprovalStepper";
 import type { LeaveRequestWithDetails } from "../types";
@@ -19,6 +20,7 @@ interface ApprovalInboxTabsProps {
   currentUserId: string;
   pendingRequests: LeaveRequestWithDetails[];
   processedRequests: LeaveRequestWithDetails[];
+  lang?: Locale;
 }
 
 function getInitials(fullName: string): string {
@@ -31,52 +33,52 @@ export function ApprovalInboxTabs({
   currentUserId,
   pendingRequests,
   processedRequests,
+  lang = "vi",
 }: ApprovalInboxTabsProps) {
+  const t = getMessages(lang);
   const [activeTab, setActiveTab] = useState<"PENDING" | "HISTORY">("PENDING");
   const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
 
   return (
     <div className="space-y-6">
-      {/* Thông báo sau khi bấm Duyệt / Từ chối */}
       {feedbackMessage ? (
         <div
           role="status"
-          className="flex items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/95 px-5 py-3.5 text-sm font-medium text-emerald-950 shadow-sm"
+          className="flex items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/95 px-5 py-3.5 text-sm font-medium text-emerald-950 shadow-sm dark:border-emerald-900/60 dark:bg-emerald-950/60 dark:text-emerald-200"
         >
           <span className="flex items-center gap-2.5">
-            <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" />
+            <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
             <span>{feedbackMessage}</span>
           </span>
           <button
             type="button"
             onClick={() => setFeedbackMessage(null)}
-            aria-label="Đóng thông báo"
-            className="rounded-lg p-1 text-emerald-700 hover:bg-emerald-100"
+            aria-label="Close"
+            className="rounded-lg p-1 text-emerald-700 hover:bg-emerald-100 dark:text-emerald-300 dark:hover:bg-emerald-900"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
       ) : null}
 
-      {/* Thanh chuyển Tab */}
       <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
           onClick={() => setActiveTab("PENDING")}
           className={cn(
-            "inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-all",
+            "inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-all duration-150",
             activeTab === "PENDING"
-              ? "bg-slate-900 text-white shadow-sm"
-              : "bg-white/80 text-slate-700 hover:bg-white hover:text-slate-950"
+              ? "bg-[#18181B] text-white shadow-sm hover:bg-[#0F766E] dark:bg-[#0F766E] dark:hover:bg-[#0D9488]"
+              : "bg-white/85 text-slate-700 hover:bg-[#CCFBF1] hover:text-[#0F766E] dark:bg-[#191918] dark:text-slate-300 dark:hover:bg-[#134E4A]/50 dark:hover:text-white"
           )}
         >
-          <span>Chờ tôi duyệt</span>
+          <span>{t.approvals.pendingTab}</span>
           <span
             className={cn(
               "tabular-nums rounded-full px-2 py-0.5 text-xs",
               activeTab === "PENDING"
                 ? "bg-white/20 text-white"
-                : "bg-blue-100 text-blue-700"
+                : "bg-teal-100 text-teal-700 dark:bg-[#134E4A]/60 dark:text-teal-200"
             )}
           >
             {pendingRequests.length}
@@ -87,19 +89,19 @@ export function ApprovalInboxTabs({
           type="button"
           onClick={() => setActiveTab("HISTORY")}
           className={cn(
-            "inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-all",
+            "inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-all duration-150",
             activeTab === "HISTORY"
-              ? "bg-slate-900 text-white shadow-sm"
-              : "bg-white/80 text-slate-700 hover:bg-white hover:text-slate-950"
+              ? "bg-[#18181B] text-white shadow-sm hover:bg-[#0F766E] dark:bg-[#0F766E] dark:hover:bg-[#0D9488]"
+              : "bg-white/85 text-slate-700 hover:bg-[#CCFBF1] hover:text-[#0F766E] dark:bg-[#191918] dark:text-slate-300 dark:hover:bg-[#134E4A]/50 dark:hover:text-white"
           )}
         >
-          <span>Đã xử lý</span>
+          <span>{t.approvals.historyTab}</span>
           <span
             className={cn(
               "tabular-nums rounded-full px-2 py-0.5 text-xs",
               activeTab === "HISTORY"
                 ? "bg-white/20 text-white"
-                : "bg-slate-100 text-slate-600"
+                : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
             )}
           >
             {processedRequests.length}
@@ -107,15 +109,14 @@ export function ApprovalInboxTabs({
         </button>
       </div>
 
-      {/* TAB 1: DANH SÁCH CHỜ TÔI DUYỆT */}
       {activeTab === "PENDING" ? (
         pendingRequests.length === 0 ? (
           <div className="surface-card flex flex-col items-center justify-center px-8 py-20 text-center">
-            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-500">
+            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400">
               <Inbox className="h-7 w-7" />
             </div>
-            <p className="mt-5 text-lg font-bold text-slate-900">
-              Không có đơn nào chờ bạn duyệt
+            <p className="mt-5 text-lg font-bold text-slate-900 dark:text-white">
+              {t.approvals.emptyPending}
             </p>
           </div>
         ) : (
@@ -130,66 +131,80 @@ export function ApprovalInboxTabs({
                   key={req.id}
                   className="surface-card space-y-5 p-6 sm:p-7"
                 >
-                  {/* Đầu thẻ: Người nộp + loại nghỉ + liên kết chi tiết */}
                   <div className="flex flex-wrap items-center justify-between gap-4">
                     <div className="flex items-center gap-3.5">
-                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-sm font-bold text-white">
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#18181B] text-sm font-bold text-white dark:bg-[#0F766E]">
                         {getInitials(req.requester.name)}
                       </div>
                       <div>
-                        <p className="text-base font-bold text-slate-950">
+                        <p className="text-base font-bold text-slate-950 dark:text-white">
                           {req.requester.name}
                         </p>
-                        <p className="text-xs font-medium text-slate-500">
-                          {req.requester.role.name} · {req.requester.department.name}
+                        <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                          {translateRoleName(
+                            req.requester.role.code,
+                            req.requester.role.name,
+                            lang
+                          )}{" "}
+                          ·{" "}
+                          {translateDepartmentName(
+                            req.requester.department.code,
+                            req.requester.department.name,
+                            lang
+                          )}
                         </p>
                       </div>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2.5">
-                      <LeaveTypeBadge leaveType={req.leaveType} />
+                      <LeaveTypeBadge leaveType={req.leaveType} lang={lang} />
                       <Link
                         href={`/requests/${req.id}`}
-                        className="inline-flex items-center gap-1 rounded-xl bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-200/80 hover:text-slate-950"
+                        className="inline-flex items-center gap-1 rounded-xl bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-[#CCFBF1] hover:text-[#0F766E] dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-[#134E4A]/60 dark:hover:text-white"
                       >
-                        <span>Chi tiết</span>
+                        <span>{t.approvals.detailLink}</span>
                         <ChevronRight className="h-3.5 w-3.5" />
                       </Link>
                     </div>
                   </div>
 
-                  {/* Thời gian nghỉ & Lý do */}
                   <div className="space-y-2.5">
                     <div className="flex flex-wrap items-baseline gap-3">
-                      <p className="tabular-nums text-xl font-bold text-slate-950">
+                      <p className="tabular-nums text-xl font-bold text-slate-950 dark:text-white">
                         {req.totalDays === 1
                           ? formatDateVi(req.startDate)
                           : `${formatDateVi(req.startDate)} – ${formatDateVi(req.endDate)}`}
                       </p>
-                      <span className="tabular-nums rounded-xl bg-blue-50 px-3 py-1 text-sm font-bold text-blue-700">
-                        {req.totalDays} ngày
+                      <span className="tabular-nums rounded-xl bg-teal-50 px-3 py-1 text-sm font-bold text-teal-700 dark:bg-[#134E4A]/50 dark:text-teal-300">
+                        {req.totalDays} {t.requests.daysUnit}
                       </span>
                     </div>
 
-                    <p className="whitespace-pre-line text-[15px] leading-relaxed text-slate-700">
+                    <p className="whitespace-pre-line text-[15px] leading-relaxed text-slate-700 dark:text-slate-300">
                       {req.reason}
                     </p>
                   </div>
 
-                  {/* Tiến trình hiện tại */}
-                  <div className="flex flex-wrap items-center justify-between gap-3 border-y border-slate-200/70 py-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-y border-slate-200/70 py-4 dark:border-slate-800">
                     <ApprovalStepperCompact steps={req.approvalSteps} />
                     {currentStep ? (
-                      <span className="text-xs font-bold text-blue-600">
-                        Bước {currentStep.stepOrder}: {currentStep.stepName}
+                      <span className="text-xs font-bold text-teal-600 dark:text-teal-400">
+                        {t.detail.stepPrefix} {currentStep.stepOrder}:{" "}
+                        {lang === "en"
+                          ? translateRoleName(
+                              currentStep.approverRole.code,
+                              currentStep.approverRole.name,
+                              lang
+                            )
+                          : currentStep.stepName}
                       </span>
                     ) : null}
                   </div>
 
-                  {/* Cụm nút Phê duyệt / Từ chối trực tiếp */}
                   <ApprovalDecisionActions
                     requestId={req.id}
                     stepName={currentStep?.stepName}
+                    lang={lang}
                     onSuccess={(msg) => setFeedbackMessage(msg)}
                   />
                 </article>
@@ -199,15 +214,14 @@ export function ApprovalInboxTabs({
         )
       ) : processedRequests.length === 0 ? (
         <div className="surface-card flex flex-col items-center justify-center px-8 py-20 text-center">
-          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-500">
+          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400">
             <Inbox className="h-7 w-7" />
           </div>
-          <p className="mt-5 text-lg font-bold text-slate-900">
-            Chưa có lịch sử xử lý nào
+          <p className="mt-5 text-lg font-bold text-slate-900 dark:text-white">
+            {t.approvals.emptyHistory}
           </p>
         </div>
       ) : (
-        /* TAB 2: LỊCH SỬ ĐƠN ĐÃ XỬ LÝ */
         <div className="grid gap-5 md:grid-cols-2">
           {processedRequests.map((req) => {
             const myStep = req.approvalSteps.find(
@@ -223,50 +237,55 @@ export function ApprovalInboxTabs({
                 <div>
                   <div className="flex items-center justify-between gap-3">
                     <div>
-                      <p className="text-base font-bold text-slate-950">
+                      <p className="text-base font-bold text-slate-950 dark:text-white">
                         {req.requester.name}
                       </p>
-                      <p className="text-xs text-slate-500">
-                        {req.requester.department.name}
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                        {translateDepartmentName(
+                          req.requester.department.code,
+                          req.requester.department.name,
+                          lang
+                        )}
                       </p>
                     </div>
-                    <RequestStatusBadge status={req.status} />
+                    <RequestStatusBadge status={req.status} lang={lang} />
                   </div>
 
                   <div className="mt-4 flex items-baseline justify-between gap-2">
-                    <p className="tabular-nums text-lg font-bold text-slate-900">
+                    <p className="tabular-nums text-lg font-bold text-slate-900 dark:text-white">
                       {req.totalDays === 1
                         ? formatDateVi(req.startDate)
                         : `${formatDateVi(req.startDate)} – ${formatDateVi(req.endDate)}`}
                     </p>
-                    <span className="tabular-nums rounded-lg bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-700">
-                      {req.totalDays} ngày
+                    <span className="tabular-nums rounded-lg bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                      {req.totalDays} {t.requests.daysUnit}
                     </span>
                   </div>
 
                   {myStep ? (
-                    <p className="tabular-nums mt-3 text-xs font-medium text-slate-600">
-                      Bạn đã{" "}
+                    <p className="tabular-nums mt-3 text-xs font-medium text-slate-600 dark:text-slate-400">
                       <span
                         className={cn(
                           "font-bold",
                           myStep.status === "APPROVED"
-                            ? "text-emerald-700"
-                            : "text-rose-700"
+                            ? "text-emerald-700 dark:text-emerald-400"
+                            : "text-rose-700 dark:text-rose-400"
                         )}
                       >
-                        {myStep.status === "APPROVED" ? "phê duyệt" : "từ chối"}
+                        {myStep.status === "APPROVED"
+                          ? t.approvals.youApproved
+                          : t.approvals.youRejected}
                       </span>
                       {myStep.actedAt
-                        ? ` lúc ${formatDateTimeVi(myStep.actedAt)}`
+                        ? ` ${t.approvals.atTime} ${formatDateTimeVi(myStep.actedAt)}`
                         : ""}
                     </p>
                   ) : null}
                 </div>
 
-                <div className="mt-5 flex items-center justify-between border-t border-slate-200/70 pt-4">
+                <div className="mt-5 flex items-center justify-between border-t border-slate-200/70 pt-4 dark:border-slate-800">
                   <ApprovalStepperCompact steps={req.approvalSteps} />
-                  <ChevronRight className="h-5 w-5 text-slate-400 transition-transform duration-150 group-hover:translate-x-1 group-hover:text-slate-800" />
+                  <ChevronRight className="h-5 w-5 text-slate-400 transition-transform duration-150 group-hover:translate-x-1 group-hover:text-slate-800 dark:group-hover:text-white" />
                 </div>
               </Link>
             );

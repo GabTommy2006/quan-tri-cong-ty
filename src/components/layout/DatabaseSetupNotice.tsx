@@ -35,7 +35,7 @@ export function DatabaseSetupNotice({ reason, detail }: DatabaseSetupNoticeProps
 
         <div className="mt-6 space-y-4 border-t border-slate-200 pt-6 text-sm">
           <div className="flex items-center gap-2 font-medium text-slate-900">
-            <Database className="h-4 w-4 text-blue-600" />
+            <Database className="h-4 w-4 text-teal-600" />
             <span>1. Kiểm tra chuỗi kết nối trong file .env</span>
           </div>
           <pre className="overflow-x-auto rounded-lg bg-slate-900 p-3.5 font-mono text-xs text-slate-100">
@@ -43,7 +43,7 @@ export function DatabaseSetupNotice({ reason, detail }: DatabaseSetupNoticeProps
           </pre>
 
           <div className="flex items-center gap-2 pt-2 font-medium text-slate-900">
-            <Terminal className="h-4 w-4 text-blue-600" />
+            <Terminal className="h-4 w-4 text-teal-600" />
             <span>2. Tạo bảng và nạp 5 vai trò nhân sự mẫu</span>
           </div>
           <pre className="overflow-x-auto rounded-lg bg-slate-900 p-3.5 font-mono text-xs text-slate-100">

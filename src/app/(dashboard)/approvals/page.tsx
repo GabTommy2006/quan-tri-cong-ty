@@ -1,5 +1,7 @@
 import { redirect } from "next/navigation";
 import { canUserApproveRequests, requireCurrentUser } from "@/lib/session";
+import { getUserPreferences } from "@/lib/preferences";
+import { getMessages } from "@/lib/i18n";
 import {
   getPendingApprovalRequestsForUser,
   getProcessedApprovalHistoryForUser,
@@ -7,7 +9,10 @@ import {
 import { ApprovalInboxTabs } from "@/features/leave-requests/components/ApprovalInboxTabs";
 
 export default async function ApprovalsPage() {
-  const currentUser = await requireCurrentUser();
+  const [currentUser, { lang }] = await Promise.all([
+    requireCurrentUser(),
+    getUserPreferences(),
+  ]);
 
   if (!canUserApproveRequests(currentUser)) {
     redirect("/requests");
@@ -18,16 +23,19 @@ export default async function ApprovalsPage() {
     getProcessedApprovalHistoryForUser(currentUser.id),
   ]);
 
+  const t = getMessages(lang);
+
   return (
     <div className="space-y-7">
-      <h1 className="text-3xl font-bold tracking-tight text-slate-950">
-        Cần phê duyệt
+      <h1 className="text-3xl font-bold tracking-tight text-slate-950 dark:text-white">
+        {t.approvals.title}
       </h1>
 
       <ApprovalInboxTabs
         currentUserId={currentUser.id}
         pendingRequests={pendingRequests}
         processedRequests={processedRequests}
+        lang={lang}
       />
     </div>
   );

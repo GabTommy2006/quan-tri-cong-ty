@@ -3,23 +3,23 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Calendar, ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { getMessages, type Locale } from "@/lib/i18n";
 
 interface VietnameseDatePickerProps {
   id: string;
   value: string; // YYYY-MM-DD
   min?: string; // YYYY-MM-DD
   disabled?: boolean;
+  lang?: Locale;
   onChange: (nextIsoDate: string) => void;
 }
-
-const WEEKDAYS_VI = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
 
 function parseIsoParts(iso: string): { year: number; month: number; day: number } {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
   if (match) {
     return {
       year: Number(match[1]),
-      month: Number(match[2]) - 1, // 0-indexed
+      month: Number(match[2]) - 1,
       day: Number(match[3]),
     };
   }
@@ -49,10 +49,12 @@ export function VietnameseDatePicker({
   value,
   min,
   disabled = false,
+  lang = "vi",
   onChange,
 }: VietnameseDatePickerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [isOpen, setIsOpen] = useState(false);
+  const t = getMessages(lang);
 
   const selected = parseIsoParts(value);
   const [viewYear, setViewYear] = useState(selected.year);
@@ -90,7 +92,6 @@ export function VietnameseDatePicker({
   const calendarDays = useMemo(() => {
     const firstDayOfMonth = new Date(viewYear, viewMonth, 1);
     const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
-    // Chuyển Chủ nhật (0) thành vị trí cuối tuần (6), Thứ 2 (1) thành 0
     const startOffset = (firstDayOfMonth.getDay() + 6) % 7;
 
     const cells: Array<{ day: number; iso: string } | null> = [];
@@ -145,57 +146,54 @@ export function VietnameseDatePicker({
         aria-haspopup="dialog"
         onClick={() => setIsOpen((prev) => !prev)}
         className={cn(
-          "tabular-nums flex w-full items-center justify-between rounded-xl border bg-white px-4 py-3 text-base font-medium text-slate-900 transition-colors disabled:cursor-not-allowed disabled:opacity-60",
+          "tabular-nums flex w-full items-center justify-between rounded-xl border bg-white px-4 py-3 text-base font-medium text-slate-900 transition-colors disabled:cursor-not-allowed disabled:opacity-60 dark:bg-[#111110] dark:text-white",
           isOpen
-            ? "border-[#1D4ED8] ring-2 ring-[#1D4ED8]/20"
-            : "border-slate-300 hover:border-slate-400"
+            ? "border-[#0F766E] ring-2 ring-[#0F766E]/20 dark:border-teal-500"
+            : "border-slate-300 hover:border-slate-400 dark:border-slate-700 dark:hover:border-slate-600"
         )}
       >
         <span>{formatDisplayDdMmYyyy(value)}</span>
-        <Calendar className="h-5 w-5 text-slate-500" />
+        <Calendar className="h-5 w-5 text-slate-500 dark:text-slate-400" />
       </button>
 
       {isOpen ? (
         <div
           role="dialog"
-          aria-label="Chọn ngày"
-          className="absolute left-0 top-full z-40 mt-2 w-72 rounded-2xl border border-slate-200 bg-white p-4 shadow-xl shadow-slate-900/15"
+          aria-label="Date picker"
+          className="absolute left-0 top-full z-40 mt-2 w-72 rounded-2xl border border-slate-200 bg-white p-4 shadow-xl shadow-slate-900/15 dark:border-slate-700 dark:bg-[#191918] dark:shadow-black/50"
         >
-          {/* Thanh chuyển tháng */}
           <div className="flex items-center justify-between">
             <button
               type="button"
               onClick={goPrevMonth}
-              aria-label="Tháng trước"
-              className="rounded-lg p-1.5 text-slate-600 transition-colors hover:bg-[#DBEAFE] hover:text-[#1D4ED8]"
+              aria-label="Previous month"
+              className="rounded-lg p-1.5 text-slate-600 transition-colors hover:bg-[#CCFBF1] hover:text-[#0F766E] dark:text-slate-300 dark:hover:bg-[#134E4A]/60 dark:hover:text-white"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
 
-            <span className="tabular-nums text-sm font-bold text-slate-900">
-              Tháng {viewMonth + 1}, {viewYear}
+            <span className="tabular-nums text-sm font-bold text-slate-900 dark:text-white">
+              {t.calendar.monthLabel(viewMonth + 1, viewYear)}
             </span>
 
             <button
               type="button"
               onClick={goNextMonth}
-              aria-label="Tháng sau"
-              className="rounded-lg p-1.5 text-slate-600 transition-colors hover:bg-[#DBEAFE] hover:text-[#1D4ED8]"
+              aria-label="Next month"
+              className="rounded-lg p-1.5 text-slate-600 transition-colors hover:bg-[#CCFBF1] hover:text-[#0F766E] dark:text-slate-300 dark:hover:bg-[#134E4A]/60 dark:hover:text-white"
             >
               <ChevronRight className="h-4 w-4" />
             </button>
           </div>
 
-          {/* Hàng thứ trong tuần (T2 -> CN) */}
           <div className="mt-3 grid grid-cols-7 gap-1 text-center text-xs font-semibold text-slate-400">
-            {WEEKDAYS_VI.map((dayLabel) => (
+            {t.calendar.weekdays.map((dayLabel) => (
               <span key={dayLabel} className="py-1">
                 {dayLabel}
               </span>
             ))}
           </div>
 
-          {/* Lưới ngày trong tháng */}
           <div className="mt-1 grid grid-cols-7 gap-1">
             {calendarDays.map((cell, idx) => {
               if (!cell) {
@@ -215,12 +213,12 @@ export function VietnameseDatePicker({
                   className={cn(
                     "tabular-nums flex h-9 w-9 items-center justify-center rounded-lg text-sm font-medium transition-colors",
                     isSelected
-                      ? "bg-[#1D4ED8] font-bold text-white"
+                      ? "bg-[#0F766E] font-bold text-white"
                       : isDisabled
-                        ? "cursor-not-allowed text-slate-300"
+                        ? "cursor-not-allowed text-slate-300 dark:text-slate-700"
                         : isToday
-                          ? "bg-[#EFF6FF] font-bold text-[#1D4ED8] hover:bg-[#DBEAFE]"
-                          : "text-slate-700 hover:bg-[#DBEAFE] hover:text-[#1D4ED8]"
+                          ? "bg-[#F0FDFA] font-bold text-[#0F766E] hover:bg-[#CCFBF1] dark:bg-[#134E4A]/50 dark:text-teal-300"
+                          : "text-slate-700 hover:bg-[#CCFBF1] hover:text-[#0F766E] dark:text-slate-200 dark:hover:bg-[#134E4A]/60 dark:hover:text-white"
                   )}
                 >
                   {cell.day}
@@ -229,16 +227,15 @@ export function VietnameseDatePicker({
             })}
           </div>
 
-          {/* Nút chọn nhanh Hôm nay */}
-          <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2.5 text-xs">
+          <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2.5 text-xs dark:border-slate-800">
             <span className="tabular-nums text-slate-400">DD/MM/YYYY</span>
             <button
               type="button"
               disabled={Boolean(min && todayIso < min)}
               onClick={() => handleSelectDay(todayIso)}
-              className="font-semibold text-[#1D4ED8] hover:underline disabled:cursor-not-allowed disabled:text-slate-300"
+              className="font-semibold text-[#0F766E] hover:underline disabled:cursor-not-allowed disabled:text-slate-300 dark:text-teal-400 dark:disabled:text-slate-700"
             >
-              Hôm nay
+              {t.calendar.today}
             </button>
           </div>
         </div>

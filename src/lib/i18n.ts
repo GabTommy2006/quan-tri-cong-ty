@@ -1,0 +1,428 @@
+import type {
+  ApprovalStepStatus,
+  LeaveType,
+  RequestStatus,
+} from "@prisma/client";
+
+export type Locale = "vi" | "en";
+export type ThemeMode = "light" | "dark";
+
+export const THEME_COOKIE_NAME = "qtc_theme";
+export const LANG_COOKIE_NAME = "qtc_lang";
+
+export interface Messages {
+  brandSubtitle: string;
+  nav: {
+    approvals: string;
+    myRequests: string;
+    newRequest: string;
+    roleLabel: string;
+    signOut: string;
+    signingOut: string;
+  };
+  login: {
+    title: string;
+    emailLabel: string;
+    emailPlaceholder: string;
+    passwordLabel: string;
+    passwordPlaceholder: string;
+    submit: string;
+    submitting: string;
+    demoAccountsTitle: string;
+  };
+  requests: {
+    title: string;
+    newButton: string;
+    emptyTitle: string;
+    emptyFilter: string;
+    daysUnit: string;
+    filters: {
+      ALL: string;
+      PENDING: string;
+      APPROVED: string;
+      REJECTED: string;
+      CANCELLED: string;
+    };
+  };
+  newRequest: {
+    title: string;
+    leaveTypeHeading: string;
+    dateHeading: string;
+    fromDate: string;
+    toDate: string;
+    reasonHeading: string;
+    reasonPlaceholder: string;
+    templatePrefix: string;
+    cancel: string;
+    submit: string;
+    submitting: string;
+    workingDaysLabel: string;
+    requesterLabel: string;
+    employeeCodeLabel: string;
+    departmentLabel: string;
+    scheduleLabel: string;
+    notSelected: string;
+    flowLabel: string;
+    leaveSubtitles: Record<LeaveType, string>;
+    templates: string[];
+  };
+  detail: {
+    backToRequests: string;
+    backToApprovals: string;
+    daysLabel: string;
+    requesterLabel: string;
+    submittedAtLabel: string;
+    reasonLabel: string;
+    decisionHeading: string;
+    timelineHeading: string;
+    stepPrefix: string;
+    assigneePrefix: string;
+    cancelButton: string;
+    confirmCancelPrompt: string;
+    keepButton: string;
+    confirmCancelButton: string;
+    notFoundTitle: string;
+    notFoundBack: string;
+  };
+  approvals: {
+    title: string;
+    pendingTab: string;
+    historyTab: string;
+    emptyPending: string;
+    emptyHistory: string;
+    detailLink: string;
+    approvePlaceholder: string;
+    approveButton: string;
+    rejectButton: string;
+    processing: string;
+    rejectReasonLabel: string;
+    rejectReasonPlaceholder: string;
+    back: string;
+    confirmReject: string;
+    sending: string;
+    youApproved: string;
+    youRejected: string;
+    atTime: string;
+  };
+  calendar: {
+    weekdays: string[];
+    monthLabel: (month1Based: number, year: number) => string;
+    today: string;
+  };
+  leaveTypes: Record<LeaveType, string>;
+  requestStatuses: Record<RequestStatus, string>;
+  stepStatuses: Record<ApprovalStepStatus, string>;
+}
+
+const VI_MESSAGES: Messages = {
+  brandSubtitle: "Cổng nội bộ",
+  nav: {
+    approvals: "Cần phê duyệt",
+    myRequests: "Đơn của tôi",
+    newRequest: "Tạo đơn mới",
+    roleLabel: "Chức vụ",
+    signOut: "Đăng xuất",
+    signingOut: "Đang đăng xuất...",
+  },
+  login: {
+    title: "Đăng nhập",
+    emailLabel: "Email công ty",
+    emailPlaceholder: "ten.nv@congty.local",
+    passwordLabel: "Mật khẩu",
+    passwordPlaceholder: "Nhập mật khẩu...",
+    submit: "Đăng nhập",
+    submitting: "Đang xác thực...",
+    demoAccountsTitle: "Tài khoản thử nghiệm",
+  },
+  requests: {
+    title: "Đơn nghỉ phép",
+    newButton: "Tạo đơn mới",
+    emptyTitle: "Chưa có đơn nghỉ phép nào",
+    emptyFilter: "Không có đơn nào trong mục này.",
+    daysUnit: "ngày",
+    filters: {
+      ALL: "Tất cả",
+      PENDING: "Chờ duyệt",
+      APPROVED: "Đã duyệt",
+      REJECTED: "Từ chối",
+      CANCELLED: "Đã hủy",
+    },
+  },
+  newRequest: {
+    title: "Tạo đơn nghỉ phép",
+    leaveTypeHeading: "Hình thức nghỉ phép",
+    dateHeading: "Thời gian nghỉ",
+    fromDate: "Từ ngày",
+    toDate: "Đến hết ngày",
+    reasonHeading: "Lý do & bàn giao công việc",
+    reasonPlaceholder: "Nhập lý do xin nghỉ và người nhận bàn giao công việc...",
+    templatePrefix: "+ Mẫu",
+    cancel: "Hủy bỏ",
+    submit: "Gửi đơn nghỉ phép",
+    submitting: "Đang gửi đơn...",
+    workingDaysLabel: "Ngày làm việc (trừ T7, CN)",
+    requesterLabel: "Người nộp đơn",
+    employeeCodeLabel: "Mã nhân viên",
+    departmentLabel: "Phòng ban",
+    scheduleLabel: "Lịch nghỉ",
+    notSelected: "Chưa chọn",
+    flowLabel: "Luồng nhận đơn",
+    leaveSubtitles: {
+      ANNUAL: "Trừ vào quỹ phép năm",
+      PERSONAL: "Giải quyết việc cá nhân",
+      SICK: "Khám & điều trị sức khỏe",
+      UNPAID: "Tạm ngưng tính ngày công",
+    },
+    templates: [
+      "Giải quyết công việc gia đình, đã bàn giao đầu việc cho team.",
+      "Đi khám sức khỏe định kỳ, sẽ phản hồi tin nhắn gấp khi cần.",
+      "Nghỉ phép cá nhân theo kế hoạch đã báo trước với nhóm.",
+    ],
+  },
+  detail: {
+    backToRequests: "Đơn nghỉ phép",
+    backToApprovals: "Cần phê duyệt",
+    daysLabel: "Số ngày nghỉ",
+    requesterLabel: "Người nộp đơn",
+    submittedAtLabel: "Thời gian gửi",
+    reasonLabel: "Lý do xin nghỉ",
+    decisionHeading: "Xử lý phê duyệt",
+    timelineHeading: "Tiến trình phê duyệt",
+    stepPrefix: "Bước",
+    assigneePrefix: "Phụ trách:",
+    cancelButton: "Hủy đơn",
+    confirmCancelPrompt: "Xác nhận hủy đơn này?",
+    keepButton: "Không",
+    confirmCancelButton: "Đồng ý hủy",
+    notFoundTitle: "Không tìm thấy đơn nghỉ phép",
+    notFoundBack: "Quay lại",
+  },
+  approvals: {
+    title: "Cần phê duyệt",
+    pendingTab: "Chờ tôi duyệt",
+    historyTab: "Đã xử lý",
+    emptyPending: "Không có đơn nào chờ bạn duyệt",
+    emptyHistory: "Chưa có lịch sử xử lý nào",
+    detailLink: "Chi tiết",
+    approvePlaceholder: "Ghi chú phê duyệt (không bắt buộc)...",
+    approveButton: "Phê duyệt",
+    rejectButton: "Từ chối",
+    processing: "Đang xử lý...",
+    rejectReasonLabel: "Lý do từ chối",
+    rejectReasonPlaceholder: "Nhập lý do từ chối đơn (tối thiểu 3 ký tự)...",
+    back: "Quay lại",
+    confirmReject: "Xác nhận từ chối",
+    sending: "Đang gửi...",
+    youApproved: "Bạn đã phê duyệt",
+    youRejected: "Bạn đã từ chối",
+    atTime: "lúc",
+  },
+  calendar: {
+    weekdays: ["T2", "T3", "T4", "T5", "T6", "T7", "CN"],
+    monthLabel: (m, y) => `Tháng ${m}, ${y}`,
+    today: "Hôm nay",
+  },
+  leaveTypes: {
+    ANNUAL: "Nghỉ phép năm",
+    SICK: "Nghỉ ốm",
+    PERSONAL: "Nghỉ việc riêng",
+    UNPAID: "Nghỉ không lương",
+  },
+  requestStatuses: {
+    PENDING: "Đang chờ duyệt",
+    APPROVED: "Đã phê duyệt",
+    REJECTED: "Từ chối",
+    CANCELLED: "Đã hủy",
+  },
+  stepStatuses: {
+    APPROVED: "Đã duyệt",
+    CURRENT: "Đang chờ",
+    WAITING: "Chờ lượt",
+    REJECTED: "Từ chối",
+    SKIPPED: "Bỏ qua",
+  },
+};
+
+const EN_MONTHS = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+
+const EN_MESSAGES: Messages = {
+  brandSubtitle: "Internal Portal",
+  nav: {
+    approvals: "Approvals",
+    myRequests: "My Requests",
+    newRequest: "New Request",
+    roleLabel: "Role",
+    signOut: "Sign out",
+    signingOut: "Signing out...",
+  },
+  login: {
+    title: "Sign in",
+    emailLabel: "Work Email",
+    emailPlaceholder: "name@company.local",
+    passwordLabel: "Password",
+    passwordPlaceholder: "Enter your password...",
+    submit: "Sign in",
+    submitting: "Authenticating...",
+    demoAccountsTitle: "Demo Accounts",
+  },
+  requests: {
+    title: "Leave Requests",
+    newButton: "New Request",
+    emptyTitle: "No leave requests yet",
+    emptyFilter: "No requests match this filter.",
+    daysUnit: "days",
+    filters: {
+      ALL: "All",
+      PENDING: "Pending",
+      APPROVED: "Approved",
+      REJECTED: "Rejected",
+      CANCELLED: "Cancelled",
+    },
+  },
+  newRequest: {
+    title: "New Leave Request",
+    leaveTypeHeading: "Leave Type",
+    dateHeading: "Leave Duration",
+    fromDate: "From date",
+    toDate: "To date",
+    reasonHeading: "Reason & Handover",
+    reasonPlaceholder: "Enter your reason and handover details...",
+    templatePrefix: "+ Preset",
+    cancel: "Cancel",
+    submit: "Submit Request",
+    submitting: "Submitting...",
+    workingDaysLabel: "Working days (excl. Sat, Sun)",
+    requesterLabel: "Requester",
+    employeeCodeLabel: "Employee ID",
+    departmentLabel: "Department",
+    scheduleLabel: "Schedule",
+    notSelected: "Not selected",
+    flowLabel: "Approval Chain",
+    leaveSubtitles: {
+      ANNUAL: "Deducted from annual quota",
+      PERSONAL: "Personal matters",
+      SICK: "Medical recovery",
+      UNPAID: "Unpaid time off",
+    },
+    templates: [
+      "Family matter, current tasks have been handed over to the team.",
+      "Scheduled medical checkup, reachable for urgent messages.",
+      "Planned personal leave aligned with team schedule.",
+    ],
+  },
+  detail: {
+    backToRequests: "Leave Requests",
+    backToApprovals: "Approvals",
+    daysLabel: "Working days",
+    requesterLabel: "Requester",
+    submittedAtLabel: "Submitted at",
+    reasonLabel: "Reason",
+    decisionHeading: "Approval Decision",
+    timelineHeading: "Approval Timeline",
+    stepPrefix: "Step",
+    assigneePrefix: "Assigned to:",
+    cancelButton: "Cancel request",
+    confirmCancelPrompt: "Confirm cancelling this request?",
+    keepButton: "Keep",
+    confirmCancelButton: "Confirm cancel",
+    notFoundTitle: "Leave request not found",
+    notFoundBack: "Go back",
+  },
+  approvals: {
+    title: "Approvals",
+    pendingTab: "Pending my review",
+    historyTab: "Processed",
+    emptyPending: "No requests waiting for your approval",
+    emptyHistory: "No approval history yet",
+    detailLink: "Details",
+    approvePlaceholder: "Approval note (optional)...",
+    approveButton: "Approve",
+    rejectButton: "Reject",
+    processing: "Processing...",
+    rejectReasonLabel: "Rejection reason",
+    rejectReasonPlaceholder: "Enter rejection reason (min 3 characters)...",
+    back: "Back",
+    confirmReject: "Confirm reject",
+    sending: "Sending...",
+    youApproved: "You approved",
+    youRejected: "You rejected",
+    atTime: "at",
+  },
+  calendar: {
+    weekdays: ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"],
+    monthLabel: (m, y) => `${EN_MONTHS[m - 1] ?? ""} ${y}`,
+    today: "Today",
+  },
+  leaveTypes: {
+    ANNUAL: "Annual Leave",
+    SICK: "Sick Leave",
+    PERSONAL: "Personal Leave",
+    UNPAID: "Unpaid Leave",
+  },
+  requestStatuses: {
+    PENDING: "Pending",
+    APPROVED: "Approved",
+    REJECTED: "Rejected",
+    CANCELLED: "Cancelled",
+  },
+  stepStatuses: {
+    APPROVED: "Approved",
+    CURRENT: "Pending",
+    WAITING: "Waiting",
+    REJECTED: "Rejected",
+    SKIPPED: "Skipped",
+  },
+};
+
+export function getMessages(locale: Locale): Messages {
+  return locale === "en" ? EN_MESSAGES : VI_MESSAGES;
+}
+
+const EN_ROLE_NAMES: Record<string, string> = {
+  NV: "Employee",
+  TN: "Team Lead",
+  TP: "Department Head",
+  PGD: "Vice Director",
+  GD: "Director",
+};
+
+const EN_DEPARTMENT_NAMES: Record<string, string> = {
+  BOD: "Board of Directors",
+  TECH: "Engineering",
+  HR: "HR & Admin",
+};
+
+export function translateRoleName(
+  roleCode: string,
+  fallbackName: string,
+  locale: Locale
+): string {
+  if (locale === "en") {
+    return EN_ROLE_NAMES[roleCode] ?? fallbackName;
+  }
+  return fallbackName;
+}
+
+export function translateDepartmentName(
+  deptCode: string,
+  fallbackName: string,
+  locale: Locale
+): string {
+  if (locale === "en") {
+    return EN_DEPARTMENT_NAMES[deptCode] ?? fallbackName;
+  }
+  return fallbackName;
+}

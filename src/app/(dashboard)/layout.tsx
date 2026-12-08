@@ -1,9 +1,16 @@
 import { redirect } from "next/navigation";
 import { Layers } from "lucide-react";
 import { canUserApproveRequests, getCurrentUser } from "@/lib/session";
+import { getUserPreferences } from "@/lib/preferences";
+import {
+  getMessages,
+  translateDepartmentName,
+  translateRoleName,
+} from "@/lib/i18n";
 import { getPendingApprovalCountForUser } from "@/features/leave-requests/server/queries";
 import { LogoutButton } from "@/features/auth/components/LogoutButton";
 import { DashboardNav } from "@/components/layout/DashboardNav";
+import { PreferencesToggle } from "@/components/layout/PreferencesToggle";
 import { DatabaseSetupNotice } from "@/components/layout/DatabaseSetupNotice";
 
 export const dynamic = "force-dynamic";
@@ -19,6 +26,9 @@ export default async function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const { theme, lang } = await getUserPreferences();
+  const t = getMessages(lang);
+
   let currentUser = null;
   let pendingApprovalCount = 0;
 
@@ -41,58 +51,77 @@ export default async function DashboardLayout({
   return (
     <div className="min-h-screen lg:flex">
       {/* Thanh Sidebar cố định sát mép trái */}
-      <aside className="sticky top-0 z-30 flex flex-col justify-between border-b border-slate-200/70 bg-white/75 px-5 py-4 backdrop-blur-2xl lg:fixed lg:inset-y-0 lg:left-0 lg:w-72 lg:border-b-0 lg:border-r lg:px-6 lg:py-7">
-        <div className="flex items-center justify-between gap-4 lg:block lg:space-y-9">
-          <div className="flex items-center gap-3.5 px-1">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-900 text-white shadow-md shadow-slate-900/15">
-              <Layers className="h-5 w-5" />
+      <aside className="sticky top-0 z-30 flex flex-col justify-between border-b border-slate-200/70 bg-white/80 px-5 py-4 backdrop-blur-2xl transition-colors duration-200 dark:border-slate-800 dark:bg-[#18181B]/85 lg:fixed lg:inset-y-0 lg:left-0 lg:w-72 lg:border-b-0 lg:border-r lg:px-6 lg:py-7">
+        <div className="flex items-center justify-between gap-4 lg:block lg:space-y-7">
+          <div className="flex items-center justify-between gap-2 px-1">
+            <div className="flex items-center gap-3.5">
+              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#18181B] text-white shadow-md shadow-slate-900/15 dark:bg-[#0F766E]">
+                <Layers className="h-5 w-5" />
+              </div>
+              <div>
+                <p className="text-lg font-bold tracking-tight text-slate-950 dark:text-white">
+                  WorkFlow
+                </p>
+                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                  {t.brandSubtitle}
+                </p>
+              </div>
             </div>
-            <div>
-              <p className="text-lg font-bold tracking-tight text-slate-950">
-                WorkFlow
-              </p>
-              <p className="text-xs font-medium text-slate-500">
-                Cổng nội bộ
-              </p>
-            </div>
+          </div>
+
+          <div className="hidden lg:block">
+            <PreferencesToggle initialTheme={theme} initialLang={lang} />
           </div>
 
           <div className="flex items-center gap-2 lg:block">
             <DashboardNav
               canApprove={canApprove}
               pendingApprovalCount={pendingApprovalCount}
+              lang={lang}
             />
-            <div className="lg:hidden">
-              <LogoutButton compact />
+            <div className="flex items-center gap-2 lg:hidden">
+              <PreferencesToggle initialTheme={theme} initialLang={lang} />
+              <LogoutButton compact lang={lang} />
             </div>
           </div>
         </div>
 
         {/* Thẻ tài khoản đang đăng nhập & nút Đăng xuất (Desktop) */}
         <div className="hidden lg:block">
-          <div className="space-y-3 rounded-2xl border border-slate-200/80 bg-white/90 p-4 shadow-sm">
+          <div className="space-y-3 rounded-2xl border border-slate-200/80 bg-white/90 p-4 shadow-sm dark:border-slate-800 dark:bg-[#191918]">
             <div className="flex items-center gap-3.5">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-sm font-bold text-white">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#0F766E] text-sm font-bold text-white">
                 {getInitials(currentUser.name)}
               </div>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-[15px] font-bold text-slate-950">
+                <p className="truncate text-[15px] font-bold text-slate-950 dark:text-white">
                   {currentUser.name}
                 </p>
-                <p className="tabular-nums mt-0.5 truncate text-xs font-medium text-slate-500">
-                  {currentUser.employeeCode} · {currentUser.department.name}
+                <p className="tabular-nums mt-0.5 truncate text-xs font-medium text-slate-500 dark:text-slate-400">
+                  {currentUser.employeeCode} ·{" "}
+                  {translateDepartmentName(
+                    currentUser.department.code,
+                    currentUser.department.name,
+                    lang
+                  )}
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center justify-between rounded-xl bg-blue-50/80 px-3 py-1.5 text-xs">
-              <span className="text-slate-600">Chức vụ</span>
-              <span className="font-bold text-blue-700">
-                {currentUser.role.name}
+            <div className="flex items-center justify-between rounded-xl bg-teal-50/80 px-3 py-1.5 text-xs dark:bg-[#134E4A]/40">
+              <span className="text-slate-600 dark:text-slate-300">
+                {t.nav.roleLabel}
+              </span>
+              <span className="font-bold text-teal-700 dark:text-teal-300">
+                {translateRoleName(
+                  currentUser.role.code,
+                  currentUser.role.name,
+                  lang
+                )}
               </span>
             </div>
 
-            <LogoutButton />
+            <LogoutButton lang={lang} />
           </div>
         </div>
       </aside>

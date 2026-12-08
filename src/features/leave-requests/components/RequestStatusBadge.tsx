@@ -1,6 +1,6 @@
 import type { LeaveType, RequestStatus } from "@prisma/client";
 import { cn } from "@/lib/utils";
-import { LEAVE_TYPE_LABELS, REQUEST_STATUS_LABELS } from "../types";
+import { getMessages, type Locale } from "@/lib/i18n";
 
 const STATUS_CONFIG: Record<
   RequestStatus,
@@ -10,25 +10,36 @@ const STATUS_CONFIG: Record<
   }
 > = {
   PENDING: {
-    pillClass: "bg-amber-500/15 text-amber-900",
+    pillClass:
+      "bg-amber-500/15 text-amber-900 dark:bg-amber-500/20 dark:text-amber-300",
     dotClass: "bg-amber-500",
   },
   APPROVED: {
-    pillClass: "bg-emerald-500/15 text-emerald-900",
+    pillClass:
+      "bg-emerald-500/15 text-emerald-900 dark:bg-emerald-500/20 dark:text-emerald-300",
     dotClass: "bg-emerald-500",
   },
   REJECTED: {
-    pillClass: "bg-rose-500/15 text-rose-900",
+    pillClass:
+      "bg-rose-500/15 text-rose-900 dark:bg-rose-500/20 dark:text-rose-300",
     dotClass: "bg-rose-500",
   },
   CANCELLED: {
-    pillClass: "bg-slate-500/15 text-slate-700",
+    pillClass:
+      "bg-slate-500/15 text-slate-700 dark:bg-slate-700/60 dark:text-slate-300",
     dotClass: "bg-slate-400",
   },
 };
 
-export function RequestStatusBadge({ status }: { status: RequestStatus }) {
+export function RequestStatusBadge({
+  status,
+  lang = "vi",
+}: {
+  status: RequestStatus;
+  lang?: Locale;
+}) {
   const config = STATUS_CONFIG[status];
+  const t = getMessages(lang);
 
   return (
     <span
@@ -38,15 +49,23 @@ export function RequestStatusBadge({ status }: { status: RequestStatus }) {
       )}
     >
       <span className={cn("h-2 w-2 rounded-full", config.dotClass)} />
-      <span>{REQUEST_STATUS_LABELS[status]}</span>
+      <span>{t.requestStatuses[status]}</span>
     </span>
   );
 }
 
-export function LeaveTypeBadge({ leaveType }: { leaveType: LeaveType }) {
+export function LeaveTypeBadge({
+  leaveType,
+  lang = "vi",
+}: {
+  leaveType: LeaveType;
+  lang?: Locale;
+}) {
+  const t = getMessages(lang);
+
   return (
-    <span className="inline-flex items-center rounded-lg bg-blue-50 px-3 py-1 text-xs font-bold text-blue-700">
-      {LEAVE_TYPE_LABELS[leaveType]}
+    <span className="inline-flex items-center rounded-lg bg-teal-50 px-3 py-1 text-xs font-bold text-teal-700 dark:bg-[#134E4A]/50 dark:text-teal-300">
+      {t.leaveTypes[leaveType]}
     </span>
   );
 }
