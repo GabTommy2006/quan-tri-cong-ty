@@ -19,3 +19,4 @@ Can't reach database server at `ep-divine-moon-bi76rmxp-pooler.c-5.ap-southeast-
 
 Please make sure your database server is running at `ep-divine-moon-bi76rmxp-pooler.c-5.ap-southeast-1.aws.neon.tech:5432`.
  GET /requests 200 in 4650ms
+ ✓ Compiled in 369ms

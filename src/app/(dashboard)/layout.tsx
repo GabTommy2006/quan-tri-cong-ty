@@ -1,16 +1,12 @@
 import { Layers } from "lucide-react";
 import { getCurrentUser } from "@/lib/session";
+import { getAllActiveUsers } from "@/features/organization/server/queries";
+import { UserSwitcher } from "@/features/organization/components/UserSwitcher";
 import { getPendingApprovalCountForUser } from "@/features/leave-requests/server/queries";
 import { DashboardNav } from "@/components/layout/DashboardNav";
 import { DatabaseSetupNotice } from "@/components/layout/DatabaseSetupNotice";
 
 export const dynamic = "force-dynamic";
-
-function getInitials(fullName: string): string {
-  const parts = fullName.trim().split(/\s+/);
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0] ?? ""}${parts[parts.length - 1][0] ?? ""}`.toUpperCase();
-}
 
 export default async function DashboardLayout({
   children,
@@ -19,9 +15,16 @@ export default async function DashboardLayout({
 }) {
   let currentUser = null;
   let pendingApprovalCount = 0;
+  let allUsers: Awaited<ReturnType<typeof getAllActiveUsers>> = [];
 
   try {
-    currentUser = await getCurrentUser();
+    const [resolvedUser, activeUsers] = await Promise.all([
+      getCurrentUser(),
+      getAllActiveUsers(),
+    ]);
+    currentUser = resolvedUser;
+    allUsers = activeUsers;
+
     if (currentUser) {
       pendingApprovalCount = await getPendingApprovalCountForUser(currentUser);
     }
@@ -36,7 +39,7 @@ export default async function DashboardLayout({
 
   return (
     <div className="min-h-screen lg:flex">
-      {/* Thanh Sidebar rộng, rõ ràng, cố định sát mép trái */}
+      {/* Thanh Sidebar rộng, cố định sát mép trái */}
       <aside className="sticky top-0 z-30 flex flex-col justify-between border-b border-slate-200/70 bg-white/75 px-5 py-4 backdrop-blur-2xl lg:fixed lg:inset-y-0 lg:left-0 lg:w-72 lg:border-b-0 lg:border-r lg:px-6 lg:py-7">
         <div className="flex items-center justify-between gap-4 lg:block lg:space-y-9">
           <div className="flex items-center gap-3.5 px-1">
@@ -53,36 +56,25 @@ export default async function DashboardLayout({
             </div>
           </div>
 
-          <DashboardNav pendingApprovalCount={pendingApprovalCount} />
-        </div>
-
-        {/* Thẻ nhân sự to, rõ nét ở chân Sidebar */}
-        <div className="hidden lg:block">
-          <div className="rounded-2xl border border-slate-200/80 bg-white/90 p-4 shadow-sm">
-            <div className="flex items-center gap-3.5">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-sm font-bold text-white">
-                {getInitials(currentUser.name)}
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-[15px] font-bold text-slate-950">
-                  {currentUser.name}
-                </p>
-                <p className="tabular-nums mt-0.5 text-xs font-medium text-slate-500">
-                  {currentUser.employeeCode} · {currentUser.department.name}
-                </p>
-              </div>
-            </div>
-            <div className="mt-3 flex items-center justify-between rounded-xl bg-slate-100/90 px-3 py-1.5 text-xs">
-              <span className="text-slate-500">Vai trò</span>
-              <span className="font-semibold text-indigo-700">
-                {currentUser.role.name}
-              </span>
+          <div className="flex items-center gap-2 lg:block">
+            <DashboardNav pendingApprovalCount={pendingApprovalCount} />
+            <div className="lg:hidden">
+              <UserSwitcher
+                currentUser={currentUser}
+                users={allUsers}
+                compact
+              />
             </div>
           </div>
         </div>
+
+        {/* Thẻ chuyển đổi nhanh nhân sự ở đáy Sidebar (Desktop) */}
+        <div className="hidden lg:block">
+          <UserSwitcher currentUser={currentUser} users={allUsers} />
+        </div>
       </aside>
 
-      {/* Khu vực nội dung mở rộng max-w-7xl thoáng, to và rõ */}
+      {/* Khu vực nội dung chính */}
       <main className="flex-1 px-5 py-7 sm:px-8 lg:ml-72 lg:px-12 lg:py-10">
         <div className="mx-auto max-w-7xl">{children}</div>
       </main>
