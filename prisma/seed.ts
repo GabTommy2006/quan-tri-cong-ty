@@ -1,6 +1,8 @@
 import { ApproverScope, PrismaClient } from "@prisma/client";
+import bcrypt from "bcryptjs";
 
 const prisma = new PrismaClient();
+const DEFAULT_PASSWORD = "123456";
 
 async function main() {
   console.log("Bắt đầu khởi tạo dữ liệu mẫu (Seed)...");
@@ -104,17 +106,23 @@ async function main() {
     },
   ];
 
+  const defaultPasswordHash = await bcrypt.hash(DEFAULT_PASSWORD, 10);
+
   for (const u of usersData) {
     await prisma.user.upsert({
       where: { employeeCode: u.employeeCode },
       update: {
         name: u.name,
         email: u.email,
+        passwordHash: defaultPasswordHash,
         departmentId: u.departmentId,
         roleId: u.roleId,
         isActive: true,
       },
-      create: u,
+      create: {
+        ...u,
+        passwordHash: defaultPasswordHash,
+      },
     });
   }
 
@@ -190,7 +198,7 @@ async function main() {
   console.log("Seed hoàn tất:");
   console.log(`- ${rolesData.length} chức vụ (NV, TN, TP, PGD, GD)`);
   console.log("- 3 phòng ban (BOD, TECH, HR)");
-  console.log(`- ${usersData.length} nhân sự mẫu`);
+  console.log(`- ${usersData.length} nhân sự mẫu (mật khẩu mặc định: ${DEFAULT_PASSWORD})`);
   console.log(`- Quy trình ${workflow.code} v${workflow.version} với ${fixedSteps.length} bước duyệt`);
 }
 

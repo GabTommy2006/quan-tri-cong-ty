@@ -79,6 +79,7 @@ model User {
   employeeCode String  @unique
   name         String
   email        String  @unique
+  passwordHash String  @default("")
   isActive     Boolean @default(true)
 
   departmentId String

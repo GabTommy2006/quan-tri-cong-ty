@@ -1,4 +1,5 @@
-import { requireCurrentUser } from "@/lib/session";
+import { redirect } from "next/navigation";
+import { canUserApproveRequests, requireCurrentUser } from "@/lib/session";
 import {
   getPendingApprovalRequestsForUser,
   getProcessedApprovalHistoryForUser,
@@ -7,6 +8,10 @@ import { ApprovalInboxTabs } from "@/features/leave-requests/components/Approval
 
 export default async function ApprovalsPage() {
   const currentUser = await requireCurrentUser();
+
+  if (!canUserApproveRequests(currentUser)) {
+    redirect("/requests");
+  }
 
   const [pendingRequests, processedRequests] = await Promise.all([
     getPendingApprovalRequestsForUser(currentUser),

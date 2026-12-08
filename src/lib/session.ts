@@ -1,39 +1,49 @@
 import { cache } from "react";
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { getUserWithContextById } from "@/features/organization/server/queries";
 import {
-  getDefaultDemoUser,
-  getUserWithContextById,
-} from "@/features/organization/server/queries";
-import type { UserWithOrgContext } from "@/features/organization/types";
+  ROLE_CODES,
+  type UserWithOrgContext,
+} from "@/features/organization/types";
+import { SESSION_COOKIE_NAME, verifySessionToken } from "@/lib/auth-token";
 
 export const DEMO_USER_COOKIE = "qtc_demo_user_id";
 
 /**
- * Lấy thông tin nhân sự hiện đang thao tác (qua Cookie phiên Demo).
+ * Lấy thông tin nhân sự đang đăng nhập từ Signed Session Cookie.
  * Được bọc React.cache() để layout và các page con dùng chung 1 lần query DB duy nhất mỗi request.
  */
 export const getCurrentUser = cache(
   async (): Promise<UserWithOrgContext | null> => {
     const cookieStore = await cookies();
-    const selectedUserId = cookieStore.get(DEMO_USER_COOKIE)?.value;
+    const rawToken = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+    const payload = await verifySessionToken(rawToken);
 
-    if (selectedUserId) {
-      const user = await getUserWithContextById(selectedUserId);
-      if (user) {
-        return user;
-      }
+    if (!payload) {
+      return null;
     }
 
-    return getDefaultDemoUser();
+    return getUserWithContextById(payload.userId);
   }
 );
 
+/**
+ * Bắt buộc đã đăng nhập. Nếu chưa có phiên hợp lệ sẽ tự động chuyển hướng sang /login.
+ */
 export async function requireCurrentUser(): Promise<UserWithOrgContext> {
   const user = await getCurrentUser();
   if (!user) {
-    throw new Error(
-      "Chưa tìm thấy dữ liệu nhân sự trong hệ thống. Vui lòng chạy `pnpm db:seed` trước."
-    );
+    redirect("/login");
   }
   return user;
+}
+
+/**
+ * Kiểm tra xem chức vụ của nhân sự có thẩm quyền phê duyệt đơn (TN, TP, PGĐ, GĐ) hay không.
+ */
+export function canUserApproveRequests(
+  user: Pick<UserWithOrgContext, "role">
+): boolean {
+  return user.role.code !== ROLE_CODES.EMPLOYEE && user.role.level > 1;
 }

@@ -6,13 +6,28 @@ import { CheckCircle2, FileText, PlusCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface DashboardNavProps {
+  canApprove: boolean;
   pendingApprovalCount: number;
 }
 
-export function DashboardNav({ pendingApprovalCount }: DashboardNavProps) {
+export function DashboardNav({
+  canApprove,
+  pendingApprovalCount,
+}: DashboardNavProps) {
   const pathname = usePathname();
 
   const items = [
+    ...(canApprove
+      ? [
+          {
+            href: "/approvals",
+            label: "Cần phê duyệt",
+            icon: CheckCircle2,
+            isActive: pathname.startsWith("/approvals"),
+            badge: pendingApprovalCount > 0 ? pendingApprovalCount : undefined,
+          },
+        ]
+      : []),
     {
       href: "/requests",
       label: "Đơn của tôi",
@@ -26,13 +41,6 @@ export function DashboardNav({ pendingApprovalCount }: DashboardNavProps) {
       label: "Tạo đơn mới",
       icon: PlusCircle,
       isActive: pathname === "/requests/new",
-    },
-    {
-      href: "/approvals",
-      label: "Cần phê duyệt",
-      icon: CheckCircle2,
-      isActive: pathname.startsWith("/approvals"),
-      badge: pendingApprovalCount > 0 ? pendingApprovalCount : undefined,
     },
   ];
 

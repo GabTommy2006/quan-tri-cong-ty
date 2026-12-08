@@ -1,5 +1,14 @@
 import { redirect } from "next/navigation";
+import { canUserApproveRequests, getCurrentUser } from "@/lib/session";
 
-export default function RootPage() {
-  redirect("/requests");
+export const dynamic = "force-dynamic";
+
+export default async function RootPage() {
+  const currentUser = await getCurrentUser();
+
+  if (!currentUser) {
+    redirect("/login");
+  }
+
+  redirect(canUserApproveRequests(currentUser) ? "/approvals" : "/requests");
 }
