@@ -14,11 +14,24 @@ export interface Messages {
   brandSubtitle: string;
   nav: {
     approvals: string;
+    monitor: string;
     myRequests: string;
     newRequest: string;
     roleLabel: string;
     signOut: string;
     signingOut: string;
+  };
+  monitor: {
+    title: string;
+    allDepartments: string;
+    empty: string;
+    currentlyAt: string;
+    stats: {
+      total: string;
+      pending: string;
+      approved: string;
+      rejected: string;
+    };
   };
   login: {
     title: string;
@@ -118,11 +131,24 @@ const VI_MESSAGES: Messages = {
   brandSubtitle: "Cổng nội bộ",
   nav: {
     approvals: "Cần phê duyệt",
+    monitor: "Giám sát công ty",
     myRequests: "Đơn của tôi",
     newRequest: "Tạo đơn mới",
     roleLabel: "Chức vụ",
     signOut: "Đăng xuất",
     signingOut: "Đang đăng xuất...",
+  },
+  monitor: {
+    title: "Giám sát toàn công ty",
+    allDepartments: "Tất cả phòng ban",
+    empty: "Chưa có đơn nghỉ phép nào phù hợp bộ lọc.",
+    currentlyAt: "Đang ở:",
+    stats: {
+      total: "Tổng số đơn",
+      pending: "Đang chờ duyệt",
+      approved: "Đã phê duyệt",
+      rejected: "Từ chối / Hủy",
+    },
   },
   login: {
     title: "Đăng nhập",
@@ -262,11 +288,24 @@ const EN_MESSAGES: Messages = {
   brandSubtitle: "Internal Portal",
   nav: {
     approvals: "Approvals",
+    monitor: "Company Monitor",
     myRequests: "My Requests",
     newRequest: "New Request",
     roleLabel: "Role",
     signOut: "Sign out",
     signingOut: "Signing out...",
+  },
+  monitor: {
+    title: "Company Monitor",
+    allDepartments: "All departments",
+    empty: "No leave requests match your filters.",
+    currentlyAt: "Currently at:",
+    stats: {
+      total: "Total requests",
+      pending: "In progress",
+      approved: "Approved",
+      rejected: "Rejected / Cancelled",
+    },
   },
   login: {
     title: "Sign in",

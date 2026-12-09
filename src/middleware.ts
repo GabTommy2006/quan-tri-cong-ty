@@ -25,9 +25,19 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(new URL("/requests", request.url));
   }
 
+  // Chỉ Ban Giám đốc (PGD, GD) mới được truy cập trang Giám sát toàn công ty
+  if (
+    pathname.startsWith("/monitor") &&
+    session.roleCode !== "PGD" &&
+    session.roleCode !== "GD"
+  ) {
+    const fallback = session.roleCode === "NV" ? "/requests" : "/approvals";
+    return NextResponse.redirect(new URL(fallback, request.url));
+  }
+
   return NextResponse.next();
 }
 
 export const config = {
-  matcher: ["/", "/login", "/requests/:path*", "/approvals/:path*"],
+  matcher: ["/", "/login", "/requests/:path*", "/approvals/:path*", "/monitor/:path*"],
 };

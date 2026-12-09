@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { db } from "@/lib/db";
+import { getUserPreferences } from "@/lib/preferences";
 import {
   SESSION_COOKIE_NAME,
   SESSION_DURATION_SECONDS,
@@ -15,23 +16,24 @@ import { ROLE_CODES } from "@/features/organization/types";
 import type { ActionResult } from "@/lib/action-result";
 
 const loginSchema = z.object({
-  email: z
-    .string()
-    .trim()
-    .min(1, "Vui lòng nhập email đăng nhập.")
-    .email("Định dạng email không hợp lệ."),
-  password: z.string().min(1, "Vui lòng nhập mật khẩu."),
+  email: z.string().trim().min(1).email(),
+  password: z.string().min(1),
 });
 
 export async function loginAction(input: {
   email: string;
   password: string;
 }): Promise<ActionResult<{ redirectTo: string }>> {
+  const { lang } = await getUserPreferences();
+  const isEn = lang === "en";
+
   const parsed = loginSchema.safeParse(input);
   if (!parsed.success) {
     return {
       success: false,
-      error: parsed.error.issues[0]?.message ?? "Thông tin đăng nhập chưa hợp lệ.",
+      error: isEn
+        ? "Please enter a valid work email and password."
+        : "Vui lòng nhập đúng định dạng email và mật khẩu.",
     };
   }
 
@@ -49,7 +51,9 @@ export async function loginAction(input: {
     if (!user || !user.isActive || !user.passwordHash) {
       return {
         success: false,
-        error: "Email hoặc mật khẩu không chính xác.",
+        error: isEn
+          ? "Invalid email or password."
+          : "Email hoặc mật khẩu không chính xác.",
       };
     }
 
@@ -61,7 +65,9 @@ export async function loginAction(input: {
     if (!isPasswordMatch) {
       return {
         success: false,
-        error: "Email hoặc mật khẩu không chính xác.",
+        error: isEn
+          ? "Invalid email or password."
+          : "Email hoặc mật khẩu không chính xác.",
       };
     }
 
@@ -86,14 +92,18 @@ export async function loginAction(input: {
 
     return {
       success: true,
-      message: `Chào mừng ${user.name} (${user.role.name})`,
+      message: isEn
+        ? `Welcome back, ${user.name}`
+        : `Chào mừng ${user.name} (${user.role.name})`,
       data: { redirectTo },
     };
   } catch (error) {
     console.error("Lỗi khi đăng nhập:", error);
     return {
       success: false,
-      error: "Không thể kết nối cơ sở dữ liệu lúc này. Vui lòng thử lại.",
+      error: isEn
+        ? "Unable to connect to the database right now. Please try again."
+        : "Không thể kết nối cơ sở dữ liệu lúc này. Vui lòng thử lại.",
     };
   }
 }

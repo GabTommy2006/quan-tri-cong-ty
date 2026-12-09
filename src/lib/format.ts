@@ -1,3 +1,5 @@
+const VIETNAM_TIMEZONE = "Asia/Ho_Chi_Minh";
+
 const dateFormatter = new Intl.DateTimeFormat("vi-VN", {
   day: "2-digit",
   month: "2-digit",
@@ -11,6 +13,14 @@ const dateTimeFormatter = new Intl.DateTimeFormat("vi-VN", {
   day: "2-digit",
   month: "2-digit",
   year: "numeric",
+  timeZone: VIETNAM_TIMEZONE,
+});
+
+const vnIsoDateFormatter = new Intl.DateTimeFormat("en-CA", {
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  timeZone: VIETNAM_TIMEZONE,
 });
 
 export function formatDateVi(date: Date | string): string {
@@ -23,10 +33,9 @@ export function formatDateTimeVi(date: Date | string): string {
   return dateTimeFormatter.format(parsed);
 }
 
+/**
+ * Luôn trả về ngày hôm nay theo đúng múi giờ Việt Nam (UTC+7 / Asia/Ho_Chi_Minh) ở định dạng YYYY-MM-DD.
+ */
 export function getTodayIsoDate(): string {
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = String(now.getMonth() + 1).padStart(2, "0");
-  const day = String(now.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
+  return vnIsoDateFormatter.format(new Date());
 }
