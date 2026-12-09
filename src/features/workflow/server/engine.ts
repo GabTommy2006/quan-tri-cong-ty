@@ -232,9 +232,13 @@ export async function approveRequestStep(input: ApproveStepInput) {
 
     const now = new Date();
 
-    // Đánh dấu bước hiện tại là APPROVED
-    await tx.requestApprovalStep.update({
-      where: { id: currentStep.id },
+    // Khóa cập nhật nguyên tử (Optimistic Lock): chỉ thành công nếu bước vẫn đang là CURRENT
+    // Chống xung đột khi 2 người cùng chức vụ (VD: PGĐ001 & PGĐ002) bấm duyệt cùng 1 thời điểm
+    const stepLockResult = await tx.requestApprovalStep.updateMany({
+      where: {
+        id: currentStep.id,
+        status: ApprovalStepStatus.CURRENT,
+      },
       data: {
         status: ApprovalStepStatus.APPROVED,
         actedById: actor.id,
@@ -242,6 +246,13 @@ export async function approveRequestStep(input: ApproveStepInput) {
         actedAt: now,
       },
     });
+
+    if (stepLockResult.count === 0) {
+      throw new WorkflowError(
+        "Bước phê duyệt này vừa được một quản lý khác xử lý trước đó. Vui lòng tải lại trang.",
+        "INVALID_STATE"
+      );
+    }
 
     // Tìm bước WAITING tiếp theo có nhân sự phụ trách
     const remainingSteps = leaveRequest.approvalSteps.slice(currentStepIndex + 1);
@@ -411,8 +422,12 @@ export async function rejectRequestStep(input: RejectStepInput) {
 
     const now = new Date();
 
-    await tx.requestApprovalStep.update({
-      where: { id: currentStep.id },
+    // Khóa cập nhật nguyên tử (Optimistic Lock): chống xung đột khi 2 quản lý xử lý cùng lúc
+    const rejectLockResult = await tx.requestApprovalStep.updateMany({
+      where: {
+        id: currentStep.id,
+        status: ApprovalStepStatus.CURRENT,
+      },
       data: {
         status: ApprovalStepStatus.REJECTED,
         actedById: actor.id,
@@ -420,6 +435,13 @@ export async function rejectRequestStep(input: RejectStepInput) {
         actedAt: now,
       },
     });
+
+    if (rejectLockResult.count === 0) {
+      throw new WorkflowError(
+        "Bước phê duyệt này vừa được một quản lý khác xử lý trước đó. Vui lòng tải lại trang.",
+        "INVALID_STATE"
+      );
+    }
 
     const updatedRequest = await tx.leaveRequest.update({
       where: { id: leaveRequest.id },
@@ -485,6 +507,26 @@ export async function cancelLeaveRequest(input: CancelRequestInput) {
 
     const now = new Date();
 
+    // Khóa cập nhật nguyên tử: chống xung đột nếu đơn vừa được duyệt xong cùng thời điểm hủy
+    const cancelLockResult = await tx.leaveRequest.updateMany({
+      where: {
+        id: leaveRequest.id,
+        status: RequestStatus.PENDING,
+      },
+      data: {
+        status: RequestStatus.CANCELLED,
+        currentStepOrder: null,
+        completedAt: now,
+      },
+    });
+
+    if (cancelLockResult.count === 0) {
+      throw new WorkflowError(
+        "Đơn này vừa thay đổi trạng thái, không thể hủy được nữa.",
+        "INVALID_STATE"
+      );
+    }
+
     // Đưa bước đang CURRENT về WAITING để đơn rút khỏi hộp thư chờ duyệt của cấp quản lý
     await tx.requestApprovalStep.updateMany({
       where: {
@@ -496,13 +538,8 @@ export async function cancelLeaveRequest(input: CancelRequestInput) {
       },
     });
 
-    return tx.leaveRequest.update({
+    return tx.leaveRequest.findUniqueOrThrow({
       where: { id: leaveRequest.id },
-      data: {
-        status: RequestStatus.CANCELLED,
-        currentStepOrder: null,
-        completedAt: now,
-      },
     });
   });
 }

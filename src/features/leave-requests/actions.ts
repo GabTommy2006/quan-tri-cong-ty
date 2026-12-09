@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireCurrentUser } from "@/lib/session";
+import { getUserPreferences } from "@/lib/preferences";
 import type { ActionResult } from "@/lib/action-result";
 import {
   cancelLeaveRequest,
@@ -15,14 +16,43 @@ import {
   type CreateLeaveRequestPayload,
 } from "./schemas";
 
+function localizeWorkflowError(error: WorkflowError, isEn: boolean): string {
+  if (!isEn) return error.message;
+
+  switch (error.code) {
+    case "VALIDATION_ERROR":
+      return error.message.includes("trùng")
+        ? "Selected dates overlap with another pending or approved leave request."
+        : "Leave request details are invalid.";
+    case "FORBIDDEN":
+      return "You do not have permission to perform this action.";
+    case "INVALID_STATE":
+      return "This request has already changed status and cannot be updated.";
+    case "REQUEST_NOT_FOUND":
+      return "Leave request not found.";
+    case "WORKFLOW_NOT_FOUND":
+      return "No active approval workflow is configured.";
+    case "NO_APPROVER_AVAILABLE":
+      return "No eligible approver is available for the final step.";
+    default:
+      return error.message;
+  }
+}
+
 export async function createLeaveRequestAction(
   payload: CreateLeaveRequestPayload
 ): Promise<ActionResult<{ requestId: string }>> {
+  const { lang } = await getUserPreferences();
+  const isEn = lang === "en";
+
   const parsed = createLeaveRequestSchema.safeParse(payload);
   if (!parsed.success) {
+    const firstIssue = parsed.error.issues[0]?.message;
     return {
       success: false,
-      error: parsed.error.issues[0]?.message ?? "Thông tin đơn nghỉ phép chưa hợp lệ.",
+      error: isEn
+        ? "Please check your leave dates (excluding weekends) and enter a reason (min 5 characters)."
+        : (firstIssue ?? "Thông tin đơn nghỉ phép chưa hợp lệ."),
     };
   }
 
@@ -52,37 +82,44 @@ export async function createLeaveRequestAction(
 
     return {
       success: true,
-      message: currentStep
-        ? `Đã nộp đơn thành công. Đơn đang chờ ở bước "${currentStep.stepName}".`
-        : "Đã nộp đơn xin nghỉ phép thành công.",
+      message: isEn
+        ? "Leave request submitted successfully."
+        : currentStep
+          ? `Đã nộp đơn thành công. Đơn đang chờ ở bước "${currentStep.stepName}".`
+          : "Đã nộp đơn xin nghỉ phép thành công.",
       data: {
         requestId: createdRequest.id,
       },
     };
   } catch (error) {
     if (error instanceof WorkflowError) {
-      return { success: false, error: error.message };
+      return { success: false, error: localizeWorkflowError(error, isEn) };
     }
     console.error("Lỗi khi tạo đơn xin nghỉ phép:", error);
     return {
       success: false,
-      error: "Đã xảy ra lỗi hệ thống khi nộp đơn xin nghỉ phép.",
+      error: isEn
+        ? "A system error occurred while submitting your request."
+        : "Đã xảy ra lỗi hệ thống khi nộp đơn xin nghỉ phép.",
     };
   }
 }
 
 const cancelSchema = z.object({
-  requestId: z.string().min(1, "Mã đơn không hợp lệ."),
+  requestId: z.string().min(1),
 });
 
 export async function cancelLeaveRequestAction(
   requestId: string
 ): Promise<ActionResult<{ requestId: string }>> {
+  const { lang } = await getUserPreferences();
+  const isEn = lang === "en";
+
   const parsed = cancelSchema.safeParse({ requestId });
   if (!parsed.success) {
     return {
       success: false,
-      error: parsed.error.issues[0]?.message ?? "Mã đơn không hợp lệ.",
+      error: isEn ? "Invalid request ID." : "Mã đơn không hợp lệ.",
     };
   }
 
@@ -100,19 +137,23 @@ export async function cancelLeaveRequestAction(
 
     return {
       success: true,
-      message: "Đã hủy đơn xin nghỉ phép.",
+      message: isEn
+        ? "Leave request cancelled."
+        : "Đã hủy đơn xin nghỉ phép.",
       data: {
         requestId: parsed.data.requestId,
       },
     };
   } catch (error) {
     if (error instanceof WorkflowError) {
-      return { success: false, error: error.message };
+      return { success: false, error: localizeWorkflowError(error, isEn) };
     }
     console.error("Lỗi khi hủy đơn:", error);
     return {
       success: false,
-      error: "Đã xảy ra lỗi hệ thống khi hủy đơn.",
+      error: isEn
+        ? "A system error occurred while cancelling the request."
+        : "Đã xảy ra lỗi hệ thống khi hủy đơn.",
     };
   }
 }

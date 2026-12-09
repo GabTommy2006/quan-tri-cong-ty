@@ -195,3 +195,17 @@ export async function getProcessedApprovalHistoryForUser(
     },
   });
 }
+
+/**
+ * Lấy toàn bộ đơn nghỉ phép trên toàn công ty (dành riêng cho trang Giám sát của Ban Giám đốc).
+ */
+export async function getAllCompanyLeaveRequests(): Promise<
+  LeaveRequestWithDetails[]
+> {
+  return db.leaveRequest.findMany({
+    include: LEAVE_REQUEST_DETAILS_INCLUDE,
+    orderBy: {
+      createdAt: "desc",
+    },
+  });
+}

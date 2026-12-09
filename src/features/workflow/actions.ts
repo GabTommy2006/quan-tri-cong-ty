@@ -2,10 +2,30 @@
 
 import { revalidatePath } from "next/cache";
 import { requireCurrentUser } from "@/lib/session";
+import { getUserPreferences } from "@/lib/preferences";
 import type { ActionResult } from "@/lib/action-result";
 import { approveStepSchema, rejectStepSchema } from "./schemas";
 import { approveRequestStep, rejectRequestStep } from "./server/engine";
 import { WorkflowError } from "./types";
+
+function localizeApprovalError(error: WorkflowError, isEn: boolean): string {
+  if (!isEn) return error.message;
+
+  switch (error.code) {
+    case "FORBIDDEN":
+      return "You do not have permission to act on this approval step.";
+    case "INVALID_STATE":
+      return "This approval step was already processed. Please refresh the page.";
+    case "REQUEST_NOT_FOUND":
+      return "Leave request not found.";
+    case "VALIDATION_ERROR":
+      return "Please provide a valid rejection reason (min 3 characters).";
+    case "NO_APPROVER_AVAILABLE":
+      return "No eligible approver is available for the next step.";
+    default:
+      return error.message;
+  }
+}
 
 export async function approveLeaveRequestAction(input: {
   requestId: string;
@@ -17,11 +37,16 @@ export async function approveLeaveRequestAction(input: {
     nextStepName: string | null;
   }>
 > {
+  const { lang } = await getUserPreferences();
+  const isEn = lang === "en";
+
   const parsed = approveStepSchema.safeParse(input);
   if (!parsed.success) {
     return {
       success: false,
-      error: parsed.error.issues[0]?.message ?? "Dữ liệu phê duyệt không hợp lệ.",
+      error: isEn
+        ? "Invalid approval payload."
+        : (parsed.error.issues[0]?.message ?? "Dữ liệu phê duyệt không hợp lệ."),
     };
   }
 
@@ -38,9 +63,13 @@ export async function approveLeaveRequestAction(input: {
     revalidatePath(`/requests/${parsed.data.requestId}`);
     revalidatePath("/approvals");
 
-    const message = result.isFullyApproved
-      ? `Đã phê duyệt hoàn tất bước cuối (${result.approvedStepName}). Đơn xin nghỉ phép chính thức có hiệu lực.`
-      : `Đã phê duyệt bước "${result.approvedStepName}". Đơn đã chuyển lên bước "${result.nextStepName}".`;
+    const message = isEn
+      ? result.isFullyApproved
+        ? "Final approval completed. The leave request is now officially approved."
+        : "Step approved. The request has been forwarded to the next approval level."
+      : result.isFullyApproved
+        ? `Đã phê duyệt hoàn tất bước cuối (${result.approvedStepName}). Đơn xin nghỉ phép chính thức có hiệu lực.`
+        : `Đã phê duyệt bước "${result.approvedStepName}". Đơn đã chuyển lên bước "${result.nextStepName}".`;
 
     return {
       success: true,
@@ -53,12 +82,14 @@ export async function approveLeaveRequestAction(input: {
     };
   } catch (error) {
     if (error instanceof WorkflowError) {
-      return { success: false, error: error.message };
+      return { success: false, error: localizeApprovalError(error, isEn) };
     }
     console.error("Lỗi khi phê duyệt đơn:", error);
     return {
       success: false,
-      error: "Đã xảy ra lỗi hệ thống khi xử lý phê duyệt đơn.",
+      error: isEn
+        ? "A system error occurred while approving the request."
+        : "Đã xảy ra lỗi hệ thống khi xử lý phê duyệt đơn.",
     };
   }
 }
@@ -67,11 +98,17 @@ export async function rejectLeaveRequestAction(input: {
   requestId: string;
   reason: string;
 }): Promise<ActionResult<{ requestId: string }>> {
+  const { lang } = await getUserPreferences();
+  const isEn = lang === "en";
+
   const parsed = rejectStepSchema.safeParse(input);
   if (!parsed.success) {
     return {
       success: false,
-      error: parsed.error.issues[0]?.message ?? "Vui lòng nhập lý do từ chối hợp lệ.",
+      error: isEn
+        ? "Please enter a rejection reason (min 3 characters)."
+        : (parsed.error.issues[0]?.message ??
+          "Vui lòng nhập lý do từ chối hợp lệ."),
     };
   }
 
@@ -90,19 +127,23 @@ export async function rejectLeaveRequestAction(input: {
 
     return {
       success: true,
-      message: `Đã từ chối đơn ở bước "${result.rejectedStepName}". Luồng xét duyệt đã dừng lại.`,
+      message: isEn
+        ? "Leave request rejected. The approval workflow has stopped."
+        : `Đã từ chối đơn ở bước "${result.rejectedStepName}". Luồng xét duyệt đã dừng lại.`,
       data: {
         requestId: result.request.id,
       },
     };
   } catch (error) {
     if (error instanceof WorkflowError) {
-      return { success: false, error: error.message };
+      return { success: false, error: localizeApprovalError(error, isEn) };
     }
     console.error("Lỗi khi từ chối đơn:", error);
     return {
       success: false,
-      error: "Đã xảy ra lỗi hệ thống khi từ chối đơn.",
+      error: isEn
+        ? "A system error occurred while rejecting the request."
+        : "Đã xảy ra lỗi hệ thống khi từ chối đơn.",
     };
   }
 }

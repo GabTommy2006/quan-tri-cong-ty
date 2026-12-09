@@ -3,18 +3,26 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CheckCircle2, FileText, Loader2, PlusCircle } from "lucide-react";
+import {
+  Building2,
+  CheckCircle2,
+  FileText,
+  Loader2,
+  PlusCircle,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { getMessages, type Locale } from "@/lib/i18n";
 
 interface DashboardNavProps {
   canApprove: boolean;
+  canMonitor: boolean;
   pendingApprovalCount: number;
   lang: Locale;
 }
 
 export function DashboardNav({
   canApprove,
+  canMonitor,
   pendingApprovalCount,
   lang,
 }: DashboardNavProps) {
@@ -35,6 +43,16 @@ export function DashboardNav({
             icon: CheckCircle2,
             isActive: pathname.startsWith("/approvals"),
             badge: pendingApprovalCount > 0 ? pendingApprovalCount : undefined,
+          },
+        ]
+      : []),
+    ...(canMonitor
+      ? [
+          {
+            href: "/monitor",
+            label: t.nav.monitor,
+            icon: Building2,
+            isActive: pathname.startsWith("/monitor"),
           },
         ]
       : []),

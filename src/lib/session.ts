@@ -45,3 +45,15 @@ export function canUserApproveRequests(
 ): boolean {
   return user.role.code !== ROLE_CODES.EMPLOYEE && user.role.level > 1;
 }
+
+/**
+ * Kiểm tra quyền xem trang Giám sát toàn công ty (chỉ dành cho Ban Giám đốc: PGĐ & GĐ).
+ */
+export function canUserMonitorCompany(
+  user: Pick<UserWithOrgContext, "role">
+): boolean {
+  return (
+    user.role.code === ROLE_CODES.VICE_DIRECTOR ||
+    user.role.code === ROLE_CODES.DIRECTOR
+  );
+}
