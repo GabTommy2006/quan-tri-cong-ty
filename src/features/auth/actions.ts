@@ -3,16 +3,15 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import bcrypt from "bcryptjs";
 import { z } from "zod";
-import { db } from "@/lib/db";
+import { verifyLoginCredentials } from "./server/credentials";
 import { getUserPreferences } from "@/lib/preferences";
+import { canUserApproveRequests } from "@/lib/session";
 import {
   SESSION_COOKIE_NAME,
   SESSION_DURATION_SECONDS,
   signSessionToken,
 } from "@/lib/auth-token";
-import { ROLE_CODES } from "@/features/organization/types";
 import type { ActionResult } from "@/lib/action-result";
 
 const loginSchema = z.object({
@@ -37,32 +36,10 @@ export async function loginAction(input: {
     };
   }
 
-  const normalizedEmail = parsed.data.email.toLowerCase();
-
   try {
-    const user = await db.user.findUnique({
-      where: { email: normalizedEmail },
-      include: {
-        role: true,
-        department: true,
-      },
-    });
+    const user = await verifyLoginCredentials(parsed.data.email, parsed.data.password);
 
-    if (!user || !user.isActive || !user.passwordHash) {
-      return {
-        success: false,
-        error: isEn
-          ? "Invalid email or password."
-          : "Email hoặc mật khẩu không chính xác.",
-      };
-    }
-
-    const isPasswordMatch = await bcrypt.compare(
-      parsed.data.password,
-      user.passwordHash
-    );
-
-    if (!isPasswordMatch) {
+    if (!user) {
       return {
         success: false,
         error: isEn
@@ -87,8 +64,7 @@ export async function loginAction(input: {
 
     revalidatePath("/", "layout");
 
-    const redirectTo =
-      user.role.code === ROLE_CODES.EMPLOYEE ? "/requests" : "/approvals";
+    const redirectTo = canUserApproveRequests(user) ? "/approvals" : "/requests";
 
     return {
       success: true,

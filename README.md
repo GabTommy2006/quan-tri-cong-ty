@@ -7,7 +7,7 @@ Hệ thống xử lý quy trình phê duyệt nhiều cấp trong doanh nghiệp
 ```text
 prisma/
 ├── schema.prisma        # Mô hình dữ liệu: Nhân sự, Định nghĩa Quy trình & Snapshot bước duyệt
-└── seed.ts              # Dữ liệu mẫu: 5 vai trò, 3 phòng ban, 8 nhân sự & luồng duyệt 4 cấp cố định
+└── seed.ts              # Dữ liệu mẫu: 5 vai trò, 3 phòng ban, 9 nhân sự & luồng duyệt 4 cấp cố định
 src/
 ├── app/                 # Thin Router (Next.js App Router)
 ├── features/
@@ -30,6 +30,9 @@ src/
    pnpm db:migrate
    pnpm db:seed
    ```
+   Lệnh `pnpm db:seed` chỉ chạy ngoài production khi cả `DATABASE_URL` và `DIRECT_URL` trỏ đến PostgreSQL cục bộ. Tài khoản mẫu mới nhận mật khẩu `123456`. Chạy lại seed giữ nguyên mật khẩu và trạng thái kích hoạt của tài khoản đã tồn tại.
+
+   Trên Windows, nếu workspace có `.local-postgres/local-db.ps1`, `pnpm db:seed` dùng PostgreSQL riêng của workspace. Script khởi động PostgreSQL nếu cần, áp dụng migration và chạy seed với URL local trong tiến trình con. File `.env` của ứng dụng giữ nguyên.
 3. Mở giao diện kiểm tra Database trực quan:
    ```bash
    pnpm db:studio

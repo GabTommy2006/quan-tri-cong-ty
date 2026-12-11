@@ -5,7 +5,7 @@ import Link from "next/link";
 import type { RequestStatus } from "@prisma/client";
 import { ChevronRight, FileText, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { formatDateVi } from "@/lib/format";
+import { formatDateRangeVi } from "@/lib/format";
 import { getMessages, type Locale } from "@/lib/i18n";
 import { ApprovalStepperCompact } from "@/features/workflow/components/ApprovalStepper";
 import type { LeaveRequestWithDetails } from "../types";
@@ -116,9 +116,7 @@ export function MyRequestsTable({
 
                 <div className="mt-4 flex items-baseline justify-between gap-3">
                   <p className="tabular-nums text-xl font-bold text-slate-950 dark:text-white">
-                    {req.totalDays === 1
-                      ? formatDateVi(req.startDate)
-                      : `${formatDateVi(req.startDate)} – ${formatDateVi(req.endDate)}`}
+                    {formatDateRangeVi(req.startDate, req.endDate)}
                   </p>
                   <span className="tabular-nums shrink-0 rounded-xl bg-slate-100 px-3 py-1 text-sm font-bold text-slate-800 dark:bg-slate-800 dark:text-slate-200">
                     {req.totalDays} {t.requests.daysUnit}

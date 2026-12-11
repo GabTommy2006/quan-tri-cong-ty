@@ -5,7 +5,7 @@ import {
   RequestStatus,
 } from "@prisma/client";
 import { db } from "@/lib/db";
-import { formatDateVi } from "@/lib/format";
+import { formatDateRangeVi } from "@/lib/format";
 import { WORKFLOW_CODES, WorkflowError } from "../types";
 import { getActiveWorkflowByCode } from "./queries";
 import {
@@ -38,6 +38,11 @@ export interface RejectStepInput {
 export interface CancelRequestInput {
   requestId: string;
   actorId: string;
+}
+
+async function lockLeaveRequest(tx: Prisma.TransactionClient, requestId: string) {
+  // Luôn khóa đơn trước khi cập nhật các bước để duyệt, từ chối và hủy dùng cùng thứ tự khóa.
+  await tx.$queryRaw`SELECT id FROM "LeaveRequest" WHERE id = ${requestId} FOR NO KEY UPDATE`;
 }
 
 /**
@@ -90,10 +95,7 @@ export async function submitLeaveRequestWorkflow(input: SubmitLeaveRequestInput)
     });
 
     if (overlappingRequest) {
-      const rangeLabel =
-        overlappingRequest.totalDays === 1
-          ? formatDateVi(overlappingRequest.startDate)
-          : `${formatDateVi(overlappingRequest.startDate)} – ${formatDateVi(overlappingRequest.endDate)}`;
+      const rangeLabel = formatDateRangeVi(overlappingRequest.startDate, overlappingRequest.endDate);
 
       throw new WorkflowError(
         `Thời gian xin nghỉ bị trùng với một đơn khác của bạn (${rangeLabel}).`,
@@ -185,6 +187,7 @@ export async function approveRequestStep(input: ApproveStepInput) {
       );
     }
 
+    await lockLeaveRequest(tx, input.requestId);
     const leaveRequest = await tx.leaveRequest.findUnique({
       where: { id: input.requestId },
       include: {
@@ -388,6 +391,7 @@ export async function rejectRequestStep(input: RejectStepInput) {
       );
     }
 
+    await lockLeaveRequest(tx, input.requestId);
     const leaveRequest = await tx.leaveRequest.findUnique({
       where: { id: input.requestId },
       include: {
@@ -486,6 +490,7 @@ export async function rejectRequestStep(input: RejectStepInput) {
  */
 export async function cancelLeaveRequest(input: CancelRequestInput) {
   return db.$transaction(async (tx) => {
+    await lockLeaveRequest(tx, input.requestId);
     const leaveRequest = await tx.leaveRequest.findUnique({
       where: { id: input.requestId },
       include: {

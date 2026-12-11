@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { CheckCircle2, ChevronRight, Inbox, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { formatDateTimeVi, formatDateVi } from "@/lib/format";
+import { formatDateRangeVi, formatDateTimeVi } from "@/lib/format";
 import {
   getMessages,
   translateDepartmentName,
@@ -171,9 +171,7 @@ export function ApprovalInboxTabs({
                   <div className="space-y-2.5">
                     <div className="flex flex-wrap items-baseline gap-3">
                       <p className="tabular-nums text-xl font-bold text-slate-950 dark:text-white">
-                        {req.totalDays === 1
-                          ? formatDateVi(req.startDate)
-                          : `${formatDateVi(req.startDate)} – ${formatDateVi(req.endDate)}`}
+                        {formatDateRangeVi(req.startDate, req.endDate)}
                       </p>
                       <span className="tabular-nums rounded-xl bg-teal-50 px-3 py-1 text-sm font-bold text-teal-700 dark:bg-[#134E4A]/50 dark:text-teal-300">
                         {req.totalDays} {t.requests.daysUnit}
@@ -253,9 +251,7 @@ export function ApprovalInboxTabs({
 
                   <div className="mt-4 flex items-baseline justify-between gap-2">
                     <p className="tabular-nums text-lg font-bold text-slate-900 dark:text-white">
-                      {req.totalDays === 1
-                        ? formatDateVi(req.startDate)
-                        : `${formatDateVi(req.startDate)} – ${formatDateVi(req.endDate)}`}
+                      {formatDateRangeVi(req.startDate, req.endDate)}
                     </p>
                     <span className="tabular-nums rounded-lg bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
                       {req.totalDays} {t.requests.daysUnit}
