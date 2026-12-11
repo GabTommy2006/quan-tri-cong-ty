@@ -1,12 +1,17 @@
 import type { Metadata } from "next";
-import { Be_Vietnam_Pro } from "next/font/google";
+import localFont from "next/font/local";
 import { getUserPreferences } from "@/lib/preferences";
 import "./globals.css";
 
-const beVietnamPro = Be_Vietnam_Pro({
-  subsets: ["latin", "vietnamese"],
-  weight: ["400", "500", "600", "700"],
+const beVietnamPro = localFont({
+  src: [
+    { path: "./fonts/BeVietnamPro-Regular.ttf", weight: "400" },
+    { path: "./fonts/BeVietnamPro-Medium.ttf", weight: "500" },
+    { path: "./fonts/BeVietnamPro-SemiBold.ttf", weight: "600" },
+    { path: "./fonts/BeVietnamPro-Bold.ttf", weight: "700" },
+  ],
   display: "swap",
+  preload: false,
 });
 
 export const metadata: Metadata = {
@@ -23,7 +28,10 @@ export default async function RootLayout({
 
   return (
     <html lang={lang} className={theme === "dark" ? "dark" : undefined}>
-      <body className={beVietnamPro.className}>{children}</body>
+      {/* Browser extensions can add attributes to the body before hydration. */}
+      <body className={beVietnamPro.className} suppressHydrationWarning>
+        {children}
+      </body>
     </html>
   );
 }

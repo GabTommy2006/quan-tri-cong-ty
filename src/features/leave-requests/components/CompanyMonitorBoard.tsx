@@ -5,7 +5,7 @@ import Link from "next/link";
 import type { RequestStatus } from "@prisma/client";
 import { ChevronRight, Inbox } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { formatDateVi } from "@/lib/format";
+import { formatDateRangeVi } from "@/lib/format";
 import {
   getMessages,
   translateDepartmentName,
@@ -238,9 +238,7 @@ export function CompanyMonitorBoard({
                   <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-baseline gap-2.5">
                       <p className="tabular-nums text-lg font-bold text-slate-950 dark:text-white">
-                        {req.totalDays === 1
-                          ? formatDateVi(req.startDate)
-                          : `${formatDateVi(req.startDate)} – ${formatDateVi(req.endDate)}`}
+                        {formatDateRangeVi(req.startDate, req.endDate)}
                       </p>
                       <span className="tabular-nums rounded-lg bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-200">
                         {req.totalDays} {t.requests.daysUnit}

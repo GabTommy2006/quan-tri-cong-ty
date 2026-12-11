@@ -90,11 +90,20 @@ model User {
 
   leaveRequests      LeaveRequest[]        @relation("RequesterLeaveRequests")
   actedApprovalSteps RequestApprovalStep[] @relation("ActorApprovalSteps")
+  loginAttempt       LoginAttempt?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([departmentId, roleId])
+}
+
+model LoginAttempt {
+  userId          String   @id
+  attempts        Int
+  windowStartedAt DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 // ==========================================

@@ -8,7 +8,7 @@ import {
   translateDepartmentName,
   translateRoleName,
 } from "@/lib/i18n";
-import { formatDateTimeVi, formatDateVi } from "@/lib/format";
+import { formatDateRangeVi, formatDateTimeVi } from "@/lib/format";
 import { getLeaveRequestDetailById } from "@/features/leave-requests/server/queries";
 import {
   LeaveTypeBadge,
@@ -66,9 +66,7 @@ export default async function RequestDetailPage({
               <div className="space-y-2">
                 <LeaveTypeBadge leaveType={request.leaveType} lang={lang} />
                 <h1 className="tabular-nums text-3xl font-bold tracking-tight text-slate-950 dark:text-white">
-                  {request.totalDays === 1
-                    ? formatDateVi(request.startDate)
-                    : `${formatDateVi(request.startDate)} – ${formatDateVi(request.endDate)}`}
+                  {formatDateRangeVi(request.startDate, request.endDate)}
                 </h1>
               </div>
 

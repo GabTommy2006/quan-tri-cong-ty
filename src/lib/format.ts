@@ -28,6 +28,12 @@ export function formatDateVi(date: Date | string): string {
   return dateFormatter.format(parsed);
 }
 
+export function formatDateRangeVi(startDate: Date | string, endDate: Date | string): string {
+  const start = formatDateVi(startDate);
+  const end = formatDateVi(endDate);
+  return start === end ? start : `${start} – ${end}`;
+}
+
 export function formatDateTimeVi(date: Date | string): string {
   const parsed = typeof date === "string" ? new Date(date) : date;
   return dateTimeFormatter.format(parsed);

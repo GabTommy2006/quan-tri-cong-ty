@@ -3,8 +3,29 @@ import bcrypt from "bcryptjs";
 
 const prisma = new PrismaClient();
 const DEFAULT_PASSWORD = "123456";
+const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
+
+function assertLocalSeed() {
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("Không thể chạy seed dữ liệu mẫu trong môi trường production.");
+  }
+
+  for (const key of ["DATABASE_URL", "DIRECT_URL"] as const) {
+    const value = process.env[key] ?? "";
+    const url = URL.canParse(value) ? new URL(value) : null;
+    if (
+      !url ||
+      (url.protocol !== "postgresql:" && url.protocol !== "postgres:") ||
+      !LOOPBACK_HOSTS.has(url.hostname) ||
+      [...url.searchParams.keys()].some((name) => ["host", "hostaddr"].includes(name.toLowerCase()))
+    ) {
+      throw new Error(`${key} phải trỏ đến PostgreSQL cục bộ để chạy seed dữ liệu mẫu.`);
+    }
+  }
+}
 
 async function main() {
+  assertLocalSeed();
   console.log("Bắt đầu khởi tạo dữ liệu mẫu (Seed)...");
 
   // 1. Khởi tạo 5 Chức vụ (Roles) từ Nhân viên -> Giám đốc
@@ -130,10 +151,8 @@ async function main() {
       update: {
         name: u.name,
         email: u.email,
-        passwordHash: defaultPasswordHash,
         departmentId: u.departmentId,
         roleId: u.roleId,
-        isActive: true,
       },
       create: {
         ...u,
@@ -214,14 +233,14 @@ async function main() {
   console.log("Seed hoàn tất:");
   console.log(`- ${rolesData.length} chức vụ (NV, TN, TP, PGD, GD)`);
   console.log("- 3 phòng ban (BOD, TECH, HR)");
-  console.log(`- ${usersData.length} nhân sự (mật khẩu mặc định: ${DEFAULT_PASSWORD})`);
+  console.log(`- ${usersData.length} nhân sự (chỉ tài khoản mới nhận mật khẩu mặc định)`);
   console.log(`- Quy trình ${workflow.code} v${workflow.version} với ${fixedSteps.length} bước duyệt`);
 }
 
 main()
   .catch((error) => {
     console.error("Lỗi khi chạy seed:", error);
-    process.exit(1);
+    process.exitCode = 1;
   })
   .finally(async () => {
     await prisma.$disconnect();
