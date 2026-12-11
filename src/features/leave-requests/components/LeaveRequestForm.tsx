@@ -28,7 +28,9 @@ import type { WorkflowStepWithRole } from "@/features/workflow/types";
 import { createLeaveRequestAction } from "../actions";
 
 interface LeaveRequestFormProps {
-  currentUser: UserWithOrgContext;
+  currentUser: Pick<UserWithOrgContext, "name" | "employeeCode"> & {
+    department: Pick<UserWithOrgContext["department"], "code" | "name">;
+  };
   workflowSteps: WorkflowStepWithRole[];
   defaultDateIso: string;
   lang?: Locale;

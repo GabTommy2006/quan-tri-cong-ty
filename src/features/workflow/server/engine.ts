@@ -1,6 +1,7 @@
 import {
   ApprovalStepStatus,
   LeaveType,
+  Prisma,
   RequestStatus,
 } from "@prisma/client";
 import { db } from "@/lib/db";
@@ -46,6 +47,11 @@ export interface CancelRequestInput {
  */
 export async function submitLeaveRequestWorkflow(input: SubmitLeaveRequestInput) {
   return db.$transaction(async (tx) => {
+    // Tuần tự hóa các lượt nộp của cùng một người, đồng thời cho phép khóa ngoại tham chiếu đến người đó.
+    await tx.$queryRaw`
+      SELECT id FROM "User" WHERE id = ${input.requesterId} FOR NO KEY UPDATE
+    `;
+
     const requester = await tx.user.findFirst({
       where: {
         id: input.requesterId,
@@ -149,7 +155,7 @@ export async function submitLeaveRequestWorkflow(input: SubmitLeaveRequestInput)
     });
 
     return createdRequest;
-  });
+  }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted });
 }
 
 /**

@@ -14,26 +14,23 @@ export const REQUEST_STATUS_LABELS: Record<RequestStatus, string> = {
   CANCELLED: "Đã hủy",
 };
 
+export const LEAVE_REQUEST_DETAILS_INCLUDE = {
+  requester: {
+    select: {
+      name: true,
+      role: { select: { code: true, name: true } },
+      department: { select: { code: true, name: true } },
+    },
+  },
+  approvalSteps: {
+    orderBy: { stepOrder: "asc" },
+    include: {
+      approverRole: { select: { code: true, name: true } },
+      actedBy: { select: { name: true } },
+    },
+  },
+} as const satisfies Prisma.LeaveRequestInclude;
+
 export type LeaveRequestWithDetails = Prisma.LeaveRequestGetPayload<{
-  include: {
-    requester: {
-      include: {
-        role: true;
-        department: true;
-      };
-    };
-    workflow: true;
-    approvalSteps: {
-      include: {
-        approverRole: true;
-        targetDepartment: true;
-        actedBy: {
-          include: {
-            role: true;
-            department: true;
-          };
-        };
-      };
-    };
-  };
+  include: typeof LEAVE_REQUEST_DETAILS_INCLUDE;
 }>;

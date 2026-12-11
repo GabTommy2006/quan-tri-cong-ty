@@ -5,36 +5,12 @@ import {
 } from "@prisma/client";
 import { db } from "@/lib/db";
 import type { UserWithOrgContext } from "@/features/organization/types";
+import { canUserMonitorCompany } from "@/lib/session";
 import {
   canUserActOnStep,
   findEligibleApproversForStep,
 } from "@/features/workflow/server/resolver";
-import type { LeaveRequestWithDetails } from "../types";
-
-const LEAVE_REQUEST_DETAILS_INCLUDE = {
-  requester: {
-    include: {
-      role: true,
-      department: true,
-    },
-  },
-  workflow: true,
-  approvalSteps: {
-    orderBy: {
-      stepOrder: "asc" as const,
-    },
-    include: {
-      approverRole: true,
-      targetDepartment: true,
-      actedBy: {
-        include: {
-          role: true,
-          department: true,
-        },
-      },
-    },
-  },
-} as const;
+import { LEAVE_REQUEST_DETAILS_INCLUDE, type LeaveRequestWithDetails } from "../types";
 
 /**
  * Lấy danh sách đơn xin nghỉ phép do chính nhân sự này tạo.
@@ -58,8 +34,10 @@ export async function getMyLeaveRequests(
  */
 export async function getLeaveRequestDetailById(
   requestId: string,
-  viewer?: UserWithOrgContext | null
+  viewer: UserWithOrgContext
 ) {
+  if (!viewer.isActive) return null;
+
   const request = await db.leaveRequest.findUnique({
     where: { id: requestId },
     include: LEAVE_REQUEST_DETAILS_INCLUDE,
@@ -79,6 +57,23 @@ export async function getLeaveRequestDetailById(
     currentStep.stepOrder ===
       request.approvalSteps[request.approvalSteps.length - 1]?.stepOrder;
 
+  const isRequester = viewer.id === request.requesterId;
+  const isPending = request.status === RequestStatus.PENDING;
+  const canViewerApprove = Boolean(
+    isPending &&
+      currentStep &&
+      canUserActOnStep(viewer, currentStep) &&
+      (isFinalStep || !isRequester)
+  );
+  const hasProcessedRequest = request.approvalSteps.some(
+    (step) => step.actedById === viewer.id &&
+      (step.status === ApprovalStepStatus.APPROVED || step.status === ApprovalStepStatus.REJECTED)
+  );
+
+  if (!isRequester && !canViewerApprove && !hasProcessedRequest && !canUserMonitorCompany(viewer)) {
+    return null;
+  }
+
   const currentEligibleApprovers = currentStep
     ? await findEligibleApproversForStep(
         {
@@ -92,19 +87,7 @@ export async function getLeaveRequestDetailById(
       )
     : [];
 
-  const canViewerApprove = Boolean(
-    viewer &&
-      request.status === RequestStatus.PENDING &&
-      currentStep &&
-      canUserActOnStep(viewer, currentStep) &&
-      (isFinalStep || viewer.id !== request.requesterId)
-  );
-
-  const canViewerCancel = Boolean(
-    viewer &&
-      request.status === RequestStatus.PENDING &&
-      viewer.id === request.requesterId
-  );
+  const canViewerCancel = isRequester && isPending;
 
   return {
     request,

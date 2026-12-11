@@ -3,7 +3,6 @@ import { cn } from "@/lib/utils";
 import { formatDateTimeVi } from "@/lib/format";
 import { getMessages, translateRoleName, type Locale } from "@/lib/i18n";
 import type { LeaveRequestWithDetails } from "@/features/leave-requests/types";
-import type { UserWithOrgContext } from "@/features/organization/types";
 
 type StepItem = LeaveRequestWithDetails["approvalSteps"][number];
 
@@ -52,7 +51,7 @@ export function ApprovalStepperCompact({ steps }: { steps: StepItem[] }) {
 
 interface ApprovalStepperProps {
   steps: StepItem[];
-  currentEligibleApprovers?: UserWithOrgContext[];
+  currentEligibleApprovers?: { name: string }[];
   lang?: Locale;
 }
 
