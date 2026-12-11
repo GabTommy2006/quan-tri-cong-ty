@@ -21,7 +21,14 @@ export default async function NewLeaveRequestPage() {
       </h1>
 
       <LeaveRequestForm
-        currentUser={currentUser}
+        currentUser={{
+          name: currentUser.name,
+          employeeCode: currentUser.employeeCode,
+          department: {
+            code: currentUser.department.code,
+            name: currentUser.department.name,
+          },
+        }}
         workflowSteps={activeWorkflow?.steps ?? []}
         defaultDateIso={getTodayIsoDate()}
         lang={lang}

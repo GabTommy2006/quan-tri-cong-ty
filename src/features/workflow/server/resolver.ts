@@ -57,10 +57,7 @@ export async function findEligibleApproversForStep(
         : {}),
       ...(options?.excludeUserId ? { id: { not: options.excludeUserId } } : {}),
     },
-    include: {
-      role: true,
-      department: true,
-    },
+    select: { name: true },
     orderBy: {
       employeeCode: "asc",
     },
