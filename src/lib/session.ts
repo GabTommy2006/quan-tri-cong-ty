@@ -57,3 +57,12 @@ export function canUserMonitorCompany(
     user.role.code === ROLE_CODES.DIRECTOR
   );
 }
+
+/**
+ * Kiểm tra quyền quản trị Tổ chức, Nhân sự & Quy trình động (dành cho Ban Giám đốc: PGĐ & GĐ).
+ */
+export function canUserManageOrganization(
+  user: Pick<UserWithOrgContext, "role">
+): boolean {
+  return canUserMonitorCompany(user);
+}

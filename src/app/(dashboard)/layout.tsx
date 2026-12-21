@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { Layers } from "lucide-react";
 import {
   canUserApproveRequests,
+  canUserManageOrganization,
   canUserMonitorCompany,
   getCurrentUser,
 } from "@/lib/session";
@@ -52,6 +53,7 @@ export default async function DashboardLayout({
 
   const canApprove = canUserApproveRequests(currentUser);
   const canMonitor = canUserMonitorCompany(currentUser);
+  const canManageOrg = canUserManageOrganization(currentUser);
 
   return (
     <div className="min-h-screen lg:flex">
@@ -82,6 +84,7 @@ export default async function DashboardLayout({
             <DashboardNav
               canApprove={canApprove}
               canMonitor={canMonitor}
+              canManageOrg={canManageOrg}
               pendingApprovalCount={pendingApprovalCount}
               lang={lang}
             />
