@@ -9,6 +9,7 @@ import {
   FileText,
   Loader2,
   PlusCircle,
+  Users,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { getMessages, type Locale } from "@/lib/i18n";
@@ -16,6 +17,7 @@ import { getMessages, type Locale } from "@/lib/i18n";
 interface DashboardNavProps {
   canApprove: boolean;
   canMonitor: boolean;
+  canManageOrg: boolean;
   pendingApprovalCount: number;
   lang: Locale;
 }
@@ -23,6 +25,7 @@ interface DashboardNavProps {
 export function DashboardNav({
   canApprove,
   canMonitor,
+  canManageOrg,
   pendingApprovalCount,
   lang,
 }: DashboardNavProps) {
@@ -53,6 +56,16 @@ export function DashboardNav({
             label: t.nav.monitor,
             icon: Building2,
             isActive: pathname.startsWith("/monitor"),
+          },
+        ]
+      : []),
+    ...(canManageOrg
+      ? [
+          {
+            href: "/admin/organization",
+            label: t.nav.organization,
+            icon: Users,
+            isActive: pathname.startsWith("/admin/organization"),
           },
         ]
       : []),

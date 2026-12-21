@@ -15,11 +15,57 @@ export interface Messages {
   nav: {
     approvals: string;
     monitor: string;
+    organization: string;
     myRequests: string;
     newRequest: string;
     roleLabel: string;
     signOut: string;
     signingOut: string;
+  };
+  organization: {
+    title: string;
+    tabs: {
+      users: string;
+      departments: string;
+      roles: string;
+    };
+    users: {
+      addHeading: string;
+      employeeCode: string;
+      fullName: string;
+      email: string;
+      password: string;
+      department: string;
+      role: string;
+      createButton: string;
+      saveChanges: string;
+      active: string;
+      inactive: string;
+      lock: string;
+      unlock: string;
+      selfTag: string;
+    };
+    departments: {
+      addHeading: string;
+      code: string;
+      name: string;
+      parent: string;
+      noParent: string;
+      memberCount: string;
+      createButton: string;
+      saveButton: string;
+    };
+    roles: {
+      addHeading: string;
+      code: string;
+      name: string;
+      level: string;
+      description: string;
+      memberCount: string;
+      createButton: string;
+      saveButton: string;
+    };
+    saving: string;
   };
   monitor: {
     title: string;
@@ -132,11 +178,57 @@ const VI_MESSAGES: Messages = {
   nav: {
     approvals: "Cần phê duyệt",
     monitor: "Giám sát công ty",
+    organization: "Tổ chức & Nhân sự",
     myRequests: "Đơn của tôi",
     newRequest: "Tạo đơn mới",
     roleLabel: "Chức vụ",
     signOut: "Đăng xuất",
     signingOut: "Đang đăng xuất...",
+  },
+  organization: {
+    title: "Tổ chức & Nhân sự",
+    tabs: {
+      users: "Nhân sự",
+      departments: "Phòng ban",
+      roles: "Chức vụ",
+    },
+    users: {
+      addHeading: "Thêm nhân sự mới",
+      employeeCode: "Mã nhân viên",
+      fullName: "Họ và tên",
+      email: "Email công ty",
+      password: "Mật khẩu ban đầu",
+      department: "Phòng ban",
+      role: "Chức vụ",
+      createButton: "Tạo tài khoản",
+      saveChanges: "Lưu thay đổi",
+      active: "Đang hoạt động",
+      inactive: "Đã khóa",
+      lock: "Khóa",
+      unlock: "Mở khóa",
+      selfTag: "Bạn",
+    },
+    departments: {
+      addHeading: "Thêm phòng ban mới",
+      code: "Mã phòng (VD: MKT)",
+      name: "Tên phòng ban",
+      parent: "Trực thuộc phòng ban",
+      noParent: "Cấp cao nhất (không có phòng cha)",
+      memberCount: "nhân sự",
+      createButton: "Tạo phòng ban",
+      saveButton: "Lưu",
+    },
+    roles: {
+      addHeading: "Thêm chức vụ mới",
+      code: "Mã chức vụ (VD: TK)",
+      name: "Tên chức vụ",
+      level: "Cấp bậc (1–99)",
+      description: "Mô tả ngắn",
+      memberCount: "nhân sự",
+      createButton: "Tạo chức vụ",
+      saveButton: "Lưu",
+    },
+    saving: "Đang lưu...",
   },
   monitor: {
     title: "Giám sát toàn công ty",
@@ -289,11 +381,57 @@ const EN_MESSAGES: Messages = {
   nav: {
     approvals: "Approvals",
     monitor: "Company Monitor",
+    organization: "Organization",
     myRequests: "My Requests",
     newRequest: "New Request",
     roleLabel: "Role",
     signOut: "Sign out",
     signingOut: "Signing out...",
+  },
+  organization: {
+    title: "Organization & People",
+    tabs: {
+      users: "People",
+      departments: "Departments",
+      roles: "Roles",
+    },
+    users: {
+      addHeading: "Add new employee",
+      employeeCode: "Employee ID",
+      fullName: "Full name",
+      email: "Work email",
+      password: "Initial password",
+      department: "Department",
+      role: "Role",
+      createButton: "Create account",
+      saveChanges: "Save",
+      active: "Active",
+      inactive: "Locked",
+      lock: "Lock",
+      unlock: "Unlock",
+      selfTag: "You",
+    },
+    departments: {
+      addHeading: "Add new department",
+      code: "Code (e.g. MKT)",
+      name: "Department name",
+      parent: "Parent department",
+      noParent: "Top-level (no parent)",
+      memberCount: "members",
+      createButton: "Create department",
+      saveButton: "Save",
+    },
+    roles: {
+      addHeading: "Add new role",
+      code: "Code (e.g. TK)",
+      name: "Role name",
+      level: "Hierarchy level (1–99)",
+      description: "Short description",
+      memberCount: "members",
+      createButton: "Create role",
+      saveButton: "Save",
+    },
+    saving: "Saving...",
   },
   monitor: {
     title: "Company Monitor",
