@@ -16,6 +16,7 @@ import {
 } from "@/features/leave-requests/components/RequestStatusBadge";
 import { CancelRequestButton } from "@/features/leave-requests/components/CancelRequestButton";
 import { ApprovalDecisionActions } from "@/features/workflow/components/ApprovalDecisionActions";
+import { OverrideDecisionActions } from "@/features/workflow/components/OverrideDecisionActions";
 import { ApprovalStepper } from "@/features/workflow/components/ApprovalStepper";
 
 interface RequestDetailPageProps {
@@ -42,18 +43,21 @@ export default async function RequestDetailPage({
     currentStep,
     currentEligibleApprovers,
     canViewerApprove,
+    overrideContext,
     canViewerCancel,
   } = detail;
+
+  const returnToApprovals = canViewerApprove || Boolean(overrideContext);
 
   return (
     <div className="space-y-7">
       <Link
-        href={canViewerApprove ? "/approvals" : "/requests"}
+        href={returnToApprovals ? "/approvals" : "/requests"}
         className="inline-flex items-center gap-2 text-[15px] font-semibold text-slate-600 transition-colors hover:text-slate-950 dark:text-slate-400 dark:hover:text-white"
       >
         <ArrowLeft className="h-4 w-4" />
         <span>
-          {canViewerApprove
+          {returnToApprovals
             ? t.detail.backToApprovals
             : t.detail.backToRequests}
         </span>
@@ -150,6 +154,26 @@ export default async function RequestDetailPage({
               <ApprovalDecisionActions
                 requestId={request.id}
                 stepName={currentStep?.stepName}
+                lang={lang}
+              />
+            </section>
+          ) : null}
+
+          {!canViewerApprove && overrideContext ? (
+            <section className="surface-card space-y-4 border-amber-300/70 p-7 sm:p-8 dark:border-amber-800/60">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-lg font-bold text-slate-950 dark:text-white">
+                  {t.detail.overrideHeading}
+                </h2>
+                <span className="rounded-lg bg-amber-100 px-3 py-1 text-xs font-bold text-amber-900 dark:bg-amber-950/70 dark:text-amber-300">
+                  {t.detail.overrideBadge} · {t.detail.stepPrefix}{" "}
+                  {overrideContext.targetStep.stepOrder}
+                </span>
+              </div>
+
+              <OverrideDecisionActions
+                requestId={request.id}
+                skippedSteps={overrideContext.skippedSteps}
                 lang={lang}
               />
             </section>

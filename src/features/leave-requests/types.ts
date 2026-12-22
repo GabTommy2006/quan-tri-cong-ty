@@ -25,7 +25,7 @@ export const LEAVE_REQUEST_DETAILS_INCLUDE = {
   approvalSteps: {
     orderBy: { stepOrder: "asc" },
     include: {
-      approverRole: { select: { code: true, name: true } },
+      approverRole: { select: { code: true, name: true, level: true } },
       actedBy: { select: { name: true } },
     },
   },

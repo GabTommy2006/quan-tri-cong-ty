@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, ChevronRight, Inbox, X } from "lucide-react";
+import { CheckCircle2, ChevronRight, Inbox, ShieldAlert, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatDateRangeVi, formatDateTimeVi } from "@/lib/format";
 import {
@@ -19,7 +19,9 @@ import { LeaveTypeBadge, RequestStatusBadge } from "./RequestStatusBadge";
 interface ApprovalInboxTabsProps {
   currentUserId: string;
   pendingRequests: LeaveRequestWithDetails[];
+  overrideableRequests?: LeaveRequestWithDetails[];
   processedRequests: LeaveRequestWithDetails[];
+  showOverrideTab?: boolean;
   lang?: Locale;
 }
 
@@ -32,11 +34,15 @@ function getInitials(fullName: string): string {
 export function ApprovalInboxTabs({
   currentUserId,
   pendingRequests,
+  overrideableRequests = [],
   processedRequests,
+  showOverrideTab = false,
   lang = "vi",
 }: ApprovalInboxTabsProps) {
   const t = getMessages(lang);
-  const [activeTab, setActiveTab] = useState<"PENDING" | "HISTORY">("PENDING");
+  const [activeTab, setActiveTab] = useState<"PENDING" | "OVERRIDE" | "HISTORY">(
+    "PENDING"
+  );
   const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
 
   return (
@@ -84,6 +90,32 @@ export function ApprovalInboxTabs({
             {pendingRequests.length}
           </span>
         </button>
+
+        {showOverrideTab ? (
+          <button
+            type="button"
+            onClick={() => setActiveTab("OVERRIDE")}
+            className={cn(
+              "inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-all duration-150",
+              activeTab === "OVERRIDE"
+                ? "bg-[#18181B] text-white shadow-sm hover:bg-[#0F766E] dark:bg-[#0F766E] dark:hover:bg-[#0D9488]"
+                : "bg-white/85 text-slate-700 hover:bg-[#CCFBF1] hover:text-[#0F766E] dark:bg-[#191918] dark:text-slate-300 dark:hover:bg-[#134E4A]/50 dark:hover:text-white"
+            )}
+          >
+            <ShieldAlert className="h-4 w-4" />
+            <span>{t.approvals.overrideTab}</span>
+            <span
+              className={cn(
+                "tabular-nums rounded-full px-2 py-0.5 text-xs",
+                activeTab === "OVERRIDE"
+                  ? "bg-white/20 text-white"
+                  : "bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300"
+              )}
+            >
+              {overrideableRequests.length}
+            </span>
+          </button>
+        ) : null}
 
         <button
           type="button"
@@ -206,6 +238,88 @@ export function ApprovalInboxTabs({
                     onSuccess={(msg) => setFeedbackMessage(msg)}
                   />
                 </article>
+              );
+            })}
+          </div>
+        )
+      ) : activeTab === "OVERRIDE" ? (
+        overrideableRequests.length === 0 ? (
+          <div className="surface-card flex flex-col items-center justify-center px-8 py-20 text-center">
+            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+              <ShieldAlert className="h-7 w-7" />
+            </div>
+            <p className="mt-5 text-lg font-bold text-slate-900 dark:text-white">
+              {t.approvals.emptyOverride}
+            </p>
+          </div>
+        ) : (
+          <div className="grid gap-5 md:grid-cols-2">
+            {overrideableRequests.map((req) => {
+              const currentStep = req.approvalSteps.find(
+                (step) => step.status === "CURRENT"
+              );
+
+              return (
+                <Link
+                  key={req.id}
+                  href={`/requests/${req.id}`}
+                  className="surface-card-interactive group flex flex-col justify-between p-6 sm:p-7"
+                >
+                  <div>
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <p className="text-base font-bold text-slate-950 dark:text-white">
+                          {req.requester.name}
+                        </p>
+                        <p className="text-xs text-slate-500 dark:text-slate-400">
+                          {translateRoleName(
+                            req.requester.role.code,
+                            req.requester.role.name,
+                            lang
+                          )}{" "}
+                          ·{" "}
+                          {translateDepartmentName(
+                            req.requester.department.code,
+                            req.requester.department.name,
+                            lang
+                          )}
+                        </p>
+                      </div>
+                      <LeaveTypeBadge leaveType={req.leaveType} lang={lang} />
+                    </div>
+
+                    <div className="mt-4 flex items-baseline justify-between gap-2">
+                      <p className="tabular-nums text-lg font-bold text-slate-900 dark:text-white">
+                        {formatDateRangeVi(req.startDate, req.endDate)}
+                      </p>
+                      <span className="tabular-nums rounded-lg bg-teal-50 px-2.5 py-0.5 text-xs font-bold text-teal-700 dark:bg-[#134E4A]/50 dark:text-teal-300">
+                        {req.totalDays} {t.requests.daysUnit}
+                      </span>
+                    </div>
+
+                    {currentStep ? (
+                      <p className="mt-3 text-xs font-semibold text-amber-700 dark:text-amber-400">
+                        {t.approvals.stalledAtPrefix}{" "}
+                        {t.detail.stepPrefix} {currentStep.stepOrder} ·{" "}
+                        {lang === "en"
+                          ? translateRoleName(
+                              currentStep.approverRole.code,
+                              currentStep.approverRole.name,
+                              lang
+                            )
+                          : currentStep.stepName}
+                      </p>
+                    ) : null}
+                  </div>
+
+                  <div className="mt-5 flex items-center justify-between border-t border-slate-200/70 pt-4 dark:border-slate-800">
+                    <ApprovalStepperCompact steps={req.approvalSteps} />
+                    <span className="inline-flex items-center gap-1 text-xs font-bold text-[#0F766E] dark:text-teal-400">
+                      <span>{t.approvals.overrideActionLink}</span>
+                      <ChevronRight className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-1" />
+                    </span>
+                  </div>
+                </Link>
               );
             })}
           </div>

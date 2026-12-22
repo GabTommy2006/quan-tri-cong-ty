@@ -36,6 +36,97 @@ export function canUserActOnStep(
   return Boolean(step.targetDepartmentId && actor.departmentId === step.targetDepartmentId);
 }
 
+export interface OverrideStepCandidate extends StepAuthorityTarget {
+  id: string;
+  stepOrder: number;
+  stepName: string;
+  status: ApprovalStepStatus;
+  approverRole: {
+    code: string;
+    name: string;
+    level: number;
+  };
+}
+
+export interface ResolvedOverrideContext<T extends OverrideStepCandidate> {
+  currentStepIndex: number;
+  targetStepIndex: number;
+  currentStep: T;
+  targetStep: T;
+  skippedSteps: T[];
+  isTargetFinal: boolean;
+}
+
+/**
+ * Xác định xem `actor` có đủ điều kiện duyệt/từ chối vượt quyền (Override) trên đơn đang PENDING hay không:
+ * - Không phải người đã có quyền duyệt trực tiếp ở bước CURRENT.
+ * - Có một bước WAITING phía sau khớp quyền duyệt (`canUserActOnStep`) và có `role.level` cao hơn bước CURRENT.
+ * - Không cho phép tự duyệt vượt quyền cho chính mình (trừ bước chốt cuối cùng).
+ */
+export function resolveOverrideTargetStep<T extends OverrideStepCandidate>(
+  actor: Pick<UserWithOrgContext, "id" | "isActive" | "roleId" | "departmentId" | "role">,
+  requesterId: string,
+  approvalSteps: T[]
+): ResolvedOverrideContext<T> | null {
+  if (!actor.isActive) {
+    return null;
+  }
+
+  const currentStepIndex = approvalSteps.findIndex(
+    (step) => step.status === ApprovalStepStatus.CURRENT
+  );
+  if (currentStepIndex === -1) {
+    return null;
+  }
+
+  const currentStep = approvalSteps[currentStepIndex];
+
+  // Nếu actor đã có quyền duyệt trực tiếp ở bước CURRENT thì dùng luồng duyệt thường
+  if (canUserActOnStep(actor, currentStep)) {
+    return null;
+  }
+
+  // Phải có cấp bậc cao hơn rõ ràng so với chức vụ ở bước đang kẹt
+  if (actor.role.level <= currentStep.approverRole.level) {
+    return null;
+  }
+
+  for (let i = currentStepIndex + 1; i < approvalSteps.length; i++) {
+    const candidate = approvalSteps[i];
+    if (candidate.status !== ApprovalStepStatus.WAITING) {
+      continue;
+    }
+
+    if (!canUserActOnStep(actor, candidate)) {
+      continue;
+    }
+
+    const isTargetFinal = i === approvalSteps.length - 1;
+    if (!isTargetFinal && actor.id === requesterId) {
+      continue;
+    }
+
+    const skippedSteps = approvalSteps
+      .slice(currentStepIndex, i)
+      .filter(
+        (step) =>
+          step.status === ApprovalStepStatus.CURRENT ||
+          step.status === ApprovalStepStatus.WAITING
+      );
+
+    return {
+      currentStepIndex,
+      targetStepIndex: i,
+      currentStep,
+      targetStep: candidate,
+      skippedSteps,
+      isTargetFinal,
+    };
+  }
+
+  return null;
+}
+
 /**
  * Tìm danh sách những người thực tế có quyền duyệt một bước cụ thể (phục vụ hiển thị UI & kiểm tra khuyết nhân sự).
  */

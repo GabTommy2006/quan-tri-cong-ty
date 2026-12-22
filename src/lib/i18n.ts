@@ -163,6 +163,13 @@ export interface Messages {
     submittedAtLabel: string;
     reasonLabel: string;
     decisionHeading: string;
+    overrideHeading: string;
+    overrideBadge: string;
+    overrideSkipNotice: string;
+    overrideReasonLabel: string;
+    overrideReasonPlaceholder: string;
+    overrideApproveButton: string;
+    overrideRejectButton: string;
     timelineHeading: string;
     stepPrefix: string;
     assigneePrefix: string;
@@ -176,10 +183,14 @@ export interface Messages {
   approvals: {
     title: string;
     pendingTab: string;
+    overrideTab: string;
     historyTab: string;
     emptyPending: string;
+    emptyOverride: string;
     emptyHistory: string;
     detailLink: string;
+    overrideActionLink: string;
+    stalledAtPrefix: string;
     approvePlaceholder: string;
     approveButton: string;
     rejectButton: string;
@@ -365,6 +376,13 @@ const VI_MESSAGES: Messages = {
     submittedAtLabel: "Thời gian gửi",
     reasonLabel: "Lý do xin nghỉ",
     decisionHeading: "Xử lý phê duyệt",
+    overrideHeading: "Xử lý vượt quyền (Cấp trên)",
+    overrideBadge: "Vượt quyền",
+    overrideSkipNotice: "Các bước cấp dưới sẽ được đánh dấu bỏ qua (ghi nhận kiểm toán):",
+    overrideReasonLabel: "Lý do vượt quyền (bắt buộc)",
+    overrideReasonPlaceholder: "VD: Trưởng nhóm đang đi công tác, cần xử lý gấp...",
+    overrideApproveButton: "Phê duyệt vượt quyền",
+    overrideRejectButton: "Từ chối vượt quyền",
     timelineHeading: "Tiến trình phê duyệt",
     stepPrefix: "Bước",
     assigneePrefix: "Phụ trách:",
@@ -378,10 +396,14 @@ const VI_MESSAGES: Messages = {
   approvals: {
     title: "Cần phê duyệt",
     pendingTab: "Chờ tôi duyệt",
+    overrideTab: "Có thể duyệt vượt quyền",
     historyTab: "Đã xử lý",
     emptyPending: "Không có đơn nào chờ bạn duyệt",
+    emptyOverride: "Không có đơn cấp dưới nào cần duyệt vượt quyền",
     emptyHistory: "Chưa có lịch sử xử lý nào",
     detailLink: "Chi tiết",
+    overrideActionLink: "Mở xử lý vượt quyền",
+    stalledAtPrefix: "Đang dừng ở:",
     approvePlaceholder: "Ghi chú phê duyệt (không bắt buộc)...",
     approveButton: "Phê duyệt",
     rejectButton: "Từ chối",
@@ -598,6 +620,13 @@ const EN_MESSAGES: Messages = {
     submittedAtLabel: "Submitted at",
     reasonLabel: "Reason",
     decisionHeading: "Approval Decision",
+    overrideHeading: "Override Decision (Higher Authority)",
+    overrideBadge: "Override",
+    overrideSkipNotice: "Lower steps below will be marked skipped with audit trail:",
+    overrideReasonLabel: "Override reason (required)",
+    overrideReasonPlaceholder: "e.g. Direct manager is away on business, urgent approval needed...",
+    overrideApproveButton: "Override Approve",
+    overrideRejectButton: "Override Reject",
     timelineHeading: "Approval Timeline",
     stepPrefix: "Step",
     assigneePrefix: "Assigned to:",
@@ -611,10 +640,14 @@ const EN_MESSAGES: Messages = {
   approvals: {
     title: "Approvals",
     pendingTab: "Pending my review",
+    overrideTab: "Override queue",
     historyTab: "Processed",
     emptyPending: "No requests waiting for your approval",
+    emptyOverride: "No lower-level requests available to override",
     emptyHistory: "No approval history yet",
     detailLink: "Details",
+    overrideActionLink: "Open override",
+    stalledAtPrefix: "Currently at:",
     approvePlaceholder: "Approval note (optional)...",
     approveButton: "Approve",
     rejectButton: "Reject",

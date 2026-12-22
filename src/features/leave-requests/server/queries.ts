@@ -9,6 +9,7 @@ import { canUserMonitorCompany } from "@/lib/session";
 import {
   canUserActOnStep,
   findEligibleApproversForStep,
+  resolveOverrideTargetStep,
 } from "@/features/workflow/server/resolver";
 import { LEAVE_REQUEST_DETAILS_INCLUDE, type LeaveRequestWithDetails } from "../types";
 
@@ -65,12 +66,22 @@ export async function getLeaveRequestDetailById(
       canUserActOnStep(viewer, currentStep) &&
       (isFinalStep || !isRequester)
   );
+  const overrideContext =
+    isPending && !canViewerApprove
+      ? resolveOverrideTargetStep(viewer, request.requesterId, request.approvalSteps)
+      : null;
   const hasProcessedRequest = request.approvalSteps.some(
     (step) => step.actedById === viewer.id &&
       (step.status === ApprovalStepStatus.APPROVED || step.status === ApprovalStepStatus.REJECTED)
   );
 
-  if (!isRequester && !canViewerApprove && !hasProcessedRequest && !canUserMonitorCompany(viewer)) {
+  if (
+    !isRequester &&
+    !canViewerApprove &&
+    !overrideContext &&
+    !hasProcessedRequest &&
+    !canUserMonitorCompany(viewer)
+  ) {
     return null;
   }
 
@@ -94,6 +105,7 @@ export async function getLeaveRequestDetailById(
     currentStep,
     currentEligibleApprovers,
     canViewerApprove,
+    overrideContext,
     canViewerCancel,
   };
 }
@@ -177,6 +189,45 @@ export async function getProcessedApprovalHistoryForUser(
       updatedAt: "desc",
     },
   });
+}
+
+/**
+ * HỘP THƯ ĐƠN CÓ THỂ DUYỆT VƯỢT QUYỀN:
+ * Lọc các đơn đang PENDING đang dừng ở cấp dưới mà quản lý này có bước WAITING ở cấp cao hơn (đúng phòng ban / toàn công ty).
+ */
+export async function getOverrideableRequestsForUser(
+  user: UserWithOrgContext
+): Promise<LeaveRequestWithDetails[]> {
+  if (!user.isActive) return [];
+
+  const candidates = await db.leaveRequest.findMany({
+    where: {
+      status: RequestStatus.PENDING,
+      approvalSteps: {
+        some: {
+          status: ApprovalStepStatus.WAITING,
+          approverRoleId: user.roleId,
+          OR: [
+            { scope: ApproverScope.COMPANY_WIDE },
+            {
+              scope: ApproverScope.SAME_DEPARTMENT,
+              targetDepartmentId: user.departmentId,
+            },
+          ],
+        },
+      },
+    },
+    include: LEAVE_REQUEST_DETAILS_INCLUDE,
+    orderBy: {
+      createdAt: "asc",
+    },
+  });
+
+  return candidates.filter(
+    (req) =>
+      resolveOverrideTargetStep(user, req.requesterId, req.approvalSteps) !==
+      null
+  );
 }
 
 /**

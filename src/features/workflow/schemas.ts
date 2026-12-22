@@ -19,6 +19,15 @@ export const rejectStepSchema = z.object({
     .max(500, "Lý do từ chối tối đa 500 ký tự."),
 });
 
+export const overrideDecisionSchema = z.object({
+  requestId: z.string().min(1, "Mã đơn không hợp lệ."),
+  reason: z
+    .string()
+    .trim()
+    .min(3, "Vui lòng nhập lý do vượt quyền tối thiểu 3 ký tự.")
+    .max(500, "Lý do vượt quyền tối đa 500 ký tự."),
+});
+
 export const workflowStepInputSchema = z.object({
   name: z
     .string()
@@ -54,6 +63,7 @@ export const activateWorkflowVersionSchema = z.object({
 
 export type ApproveStepPayload = z.infer<typeof approveStepSchema>;
 export type RejectStepPayload = z.infer<typeof rejectStepSchema>;
+export type OverrideDecisionPayload = z.infer<typeof overrideDecisionSchema>;
 export type PublishWorkflowVersionPayload = z.infer<
   typeof publishWorkflowVersionSchema
 >;
