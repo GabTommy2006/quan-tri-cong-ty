@@ -16,11 +16,41 @@ export interface Messages {
     approvals: string;
     monitor: string;
     organization: string;
+    workflows: string;
     myRequests: string;
     newRequest: string;
     roleLabel: string;
     signOut: string;
     signingOut: string;
+  };
+  workflows: {
+    title: string;
+    builderHeading: string;
+    loadActive: string;
+    workflowName: string;
+    workflowDesc: string;
+    stepsHeading: string;
+    addStep: string;
+    stepName: string;
+    stepNamePlaceholder: string;
+    approverRole: string;
+    scope: string;
+    scopeSameDept: string;
+    scopeCompanyWide: string;
+    noActiveUsersWarning: string;
+    flowPreview: string;
+    publishButton: string;
+    publishing: string;
+    historyHeading: string;
+    activeBadge: string;
+    inactiveBadge: string;
+    requestCount: string;
+    useAsDraft: string;
+    activateButton: string;
+    moveUp: string;
+    moveDown: string;
+    removeStep: string;
+    finalStepTag: string;
   };
   organization: {
     title: string;
@@ -179,11 +209,41 @@ const VI_MESSAGES: Messages = {
     approvals: "Cần phê duyệt",
     monitor: "Giám sát công ty",
     organization: "Tổ chức & Nhân sự",
+    workflows: "Quy trình duyệt",
     myRequests: "Đơn của tôi",
     newRequest: "Tạo đơn mới",
     roleLabel: "Chức vụ",
     signOut: "Đăng xuất",
     signingOut: "Đang đăng xuất...",
+  },
+  workflows: {
+    title: "Quy trình phê duyệt",
+    builderHeading: "Thiết kế phiên bản mới",
+    loadActive: "Nạp lại từ bản đang chạy",
+    workflowName: "Tên quy trình",
+    workflowDesc: "Mô tả ngắn",
+    stepsHeading: "Chuỗi bước phê duyệt",
+    addStep: "Thêm bước",
+    stepName: "Tên bước",
+    stepNamePlaceholder: "VD: Trưởng phòng phê duyệt",
+    approverRole: "Chức vụ duyệt",
+    scope: "Phạm vi duyệt",
+    scopeSameDept: "Cùng phòng ban",
+    scopeCompanyWide: "Toàn công ty",
+    noActiveUsersWarning: "Chưa có nhân sự đang hoạt động ở chức vụ này",
+    flowPreview: "Luồng dự kiến",
+    publishButton: "Phát hành phiên bản",
+    publishing: "Đang phát hành...",
+    historyHeading: "Lịch sử phiên bản",
+    activeBadge: "Đang kích hoạt",
+    inactiveBadge: "Lưu trữ",
+    requestCount: "đơn đã gắn",
+    useAsDraft: "Nạp vào trình thiết kế",
+    activateButton: "Kích hoạt lại",
+    moveUp: "Đưa lên",
+    moveDown: "Đưa xuống",
+    removeStep: "Xóa bước",
+    finalStepTag: "Bước chốt cuối",
   },
   organization: {
     title: "Tổ chức & Nhân sự",
@@ -382,11 +442,41 @@ const EN_MESSAGES: Messages = {
     approvals: "Approvals",
     monitor: "Company Monitor",
     organization: "Organization",
+    workflows: "Workflows",
     myRequests: "My Requests",
     newRequest: "New Request",
     roleLabel: "Role",
     signOut: "Sign out",
     signingOut: "Signing out...",
+  },
+  workflows: {
+    title: "Approval Workflows",
+    builderHeading: "Design new version",
+    loadActive: "Reset to active version",
+    workflowName: "Workflow name",
+    workflowDesc: "Short description",
+    stepsHeading: "Approval step chain",
+    addStep: "Add step",
+    stepName: "Step name",
+    stepNamePlaceholder: "e.g. Department Manager Review",
+    approverRole: "Approver role",
+    scope: "Approval scope",
+    scopeSameDept: "Same department",
+    scopeCompanyWide: "Company-wide",
+    noActiveUsersWarning: "No active employees assigned to this role",
+    flowPreview: "Preview flow",
+    publishButton: "Publish version",
+    publishing: "Publishing...",
+    historyHeading: "Version history",
+    activeBadge: "Active",
+    inactiveBadge: "Archived",
+    requestCount: "linked requests",
+    useAsDraft: "Load into builder",
+    activateButton: "Activate",
+    moveUp: "Move up",
+    moveDown: "Move down",
+    removeStep: "Remove step",
+    finalStepTag: "Final step",
   },
   organization: {
     title: "Organization & People",
