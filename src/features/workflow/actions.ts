@@ -9,10 +9,16 @@ import type { ActionResult } from "@/lib/action-result";
 import {
   activateWorkflowVersionSchema,
   approveStepSchema,
+  overrideDecisionSchema,
   publishWorkflowVersionSchema,
   rejectStepSchema,
 } from "./schemas";
-import { approveRequestStep, rejectRequestStep } from "./server/engine";
+import {
+  approveRequestStep,
+  overrideApproveRequestStep,
+  overrideRejectRequestStep,
+  rejectRequestStep,
+} from "./server/engine";
 import { WORKFLOW_CODES, WorkflowError } from "./types";
 
 function localizeApprovalError(error: WorkflowError, isEn: boolean): string {
@@ -151,6 +157,130 @@ export async function rejectLeaveRequestAction(input: {
       error: isEn
         ? "A system error occurred while rejecting the request."
         : "Đã xảy ra lỗi hệ thống khi từ chối đơn.",
+    };
+  }
+}
+
+export async function overrideApproveLeaveRequestAction(input: {
+  requestId: string;
+  reason: string;
+}): Promise<
+  ActionResult<{
+    requestId: string;
+    isFullyApproved: boolean;
+    nextStepName: string | null;
+  }>
+> {
+  const { lang } = await getUserPreferences();
+  const isEn = lang === "en";
+
+  const parsed = overrideDecisionSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      success: false,
+      error: isEn
+        ? "Please enter an override reason (min 3 characters)."
+        : (parsed.error.issues[0]?.message ??
+          "Vui lòng nhập lý do duyệt vượt quyền tối thiểu 3 ký tự."),
+    };
+  }
+
+  try {
+    const actor = await requireCurrentUser();
+    const result = await overrideApproveRequestStep({
+      requestId: parsed.data.requestId,
+      actorId: actor.id,
+      reason: parsed.data.reason,
+    });
+
+    revalidatePath("/");
+    revalidatePath("/requests");
+    revalidatePath(`/requests/${parsed.data.requestId}`);
+    revalidatePath("/approvals");
+    revalidatePath("/monitor");
+
+    const message = isEn
+      ? result.isFullyApproved
+        ? `Override approved (${result.skippedCount} lower step(s) skipped). The leave request is now officially approved.`
+        : `Override approved (${result.skippedCount} lower step(s) skipped). Forwarded to the next level.`
+      : result.isFullyApproved
+        ? `Đã phê duyệt vượt quyền hoàn tất (${result.skippedCount} bước cấp dưới được bỏ qua). Đơn chính thức có hiệu lực.`
+        : `Đã phê duyệt vượt quyền ở bước "${result.approvedStepName}" (bỏ qua ${result.skippedCount} bước cấp dưới). Đơn đã chuyển lên bước "${result.nextStepName}".`;
+
+    return {
+      success: true,
+      message,
+      data: {
+        requestId: result.request.id,
+        isFullyApproved: result.isFullyApproved,
+        nextStepName: result.nextStepName,
+      },
+    };
+  } catch (error) {
+    if (error instanceof WorkflowError) {
+      return { success: false, error: localizeApprovalError(error, isEn) };
+    }
+    console.error("Lỗi khi duyệt vượt quyền:", error);
+    return {
+      success: false,
+      error: isEn
+        ? "A system error occurred while processing the override approval."
+        : "Đã xảy ra lỗi hệ thống khi xử lý duyệt vượt quyền.",
+    };
+  }
+}
+
+export async function overrideRejectLeaveRequestAction(input: {
+  requestId: string;
+  reason: string;
+}): Promise<ActionResult<{ requestId: string }>> {
+  const { lang } = await getUserPreferences();
+  const isEn = lang === "en";
+
+  const parsed = overrideDecisionSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      success: false,
+      error: isEn
+        ? "Please enter an override rejection reason (min 3 characters)."
+        : (parsed.error.issues[0]?.message ??
+          "Vui lòng nhập lý do từ chối vượt quyền tối thiểu 3 ký tự."),
+    };
+  }
+
+  try {
+    const actor = await requireCurrentUser();
+    const result = await overrideRejectRequestStep({
+      requestId: parsed.data.requestId,
+      actorId: actor.id,
+      reason: parsed.data.reason,
+    });
+
+    revalidatePath("/");
+    revalidatePath("/requests");
+    revalidatePath(`/requests/${parsed.data.requestId}`);
+    revalidatePath("/approvals");
+    revalidatePath("/monitor");
+
+    return {
+      success: true,
+      message: isEn
+        ? `Override rejected (${result.skippedCount} lower step(s) skipped). The approval workflow has stopped.`
+        : `Đã từ chối vượt quyền ở bước "${result.rejectedStepName}" (bỏ qua ${result.skippedCount} bước cấp dưới). Luồng duyệt đã dừng lại.`,
+      data: {
+        requestId: result.request.id,
+      },
+    };
+  } catch (error) {
+    if (error instanceof WorkflowError) {
+      return { success: false, error: localizeApprovalError(error, isEn) };
+    }
+    console.error("Lỗi khi từ chối vượt quyền:", error);
+    return {
+      success: false,
+      error: isEn
+        ? "A system error occurred while processing the override rejection."
+        : "Đã xảy ra lỗi hệ thống khi xử lý từ chối vượt quyền.",
     };
   }
 }

@@ -12,6 +12,7 @@ import {
   buildInitialStepSnapshots,
   canUserActOnStep,
   findEligibleApproversForStep,
+  resolveOverrideTargetStep,
 } from "./resolver";
 
 export interface SubmitLeaveRequestInput {
@@ -38,6 +39,12 @@ export interface RejectStepInput {
 export interface CancelRequestInput {
   requestId: string;
   actorId: string;
+}
+
+export interface OverrideDecisionInput {
+  requestId: string;
+  actorId: string;
+  reason: string;
 }
 
 async function lockLeaveRequest(tx: Prisma.TransactionClient, requestId: string) {
@@ -552,5 +559,379 @@ export async function cancelLeaveRequest(input: CancelRequestInput) {
     return tx.leaveRequest.findUniqueOrThrow({
       where: { id: leaveRequest.id },
     });
+  });
+}
+
+/**
+ * 5. CẤP TRÊN PHÊ DUYỆT VƯỢT QUYỀN (OVERRIDE APPROVE):
+ * - Bỏ qua (SKIPPED) các bước cấp dưới từ CURRENT đến trước bước của actor kèm ghi chú kiểm toán.
+ * - Đánh dấu bước của actor = APPROVED (nhãn [Duyệt vượt quyền]).
+ * - Nếu còn bước cao hơn phía sau -> chuyển sang CURRENT; nếu là bước chốt cuối -> chốt đơn APPROVED.
+ */
+export async function overrideApproveRequestStep(input: OverrideDecisionInput) {
+  const trimmedReason = input.reason.trim();
+  if (trimmedReason.length < 3) {
+    throw new WorkflowError(
+      "Vui lòng nhập lý do duyệt vượt quyền tối thiểu 3 ký tự.",
+      "VALIDATION_ERROR"
+    );
+  }
+
+  return db.$transaction(async (tx) => {
+    const actor = await tx.user.findFirst({
+      where: {
+        id: input.actorId,
+        isActive: true,
+      },
+      include: {
+        role: true,
+        department: true,
+      },
+    });
+
+    if (!actor) {
+      throw new WorkflowError(
+        "Tài khoản phê duyệt không hợp lệ hoặc đã ngừng hoạt động.",
+        "FORBIDDEN"
+      );
+    }
+
+    await lockLeaveRequest(tx, input.requestId);
+    const leaveRequest = await tx.leaveRequest.findUnique({
+      where: { id: input.requestId },
+      include: {
+        approvalSteps: {
+          orderBy: { stepOrder: "asc" },
+          include: {
+            approverRole: true,
+          },
+        },
+      },
+    });
+
+    if (!leaveRequest) {
+      throw new WorkflowError("Không tìm thấy đơn xin nghỉ phép.", "REQUEST_NOT_FOUND");
+    }
+
+    if (leaveRequest.status !== RequestStatus.PENDING) {
+      throw new WorkflowError(
+        "Đơn này đã kết thúc xử lý, không thể duyệt vượt quyền.",
+        "INVALID_STATE"
+      );
+    }
+
+    const overrideCtx = resolveOverrideTargetStep(
+      actor,
+      leaveRequest.requesterId,
+      leaveRequest.approvalSteps
+    );
+
+    if (!overrideCtx) {
+      throw new WorkflowError(
+        "Bạn không có thẩm quyền duyệt vượt quyền cho đơn này.",
+        "FORBIDDEN"
+      );
+    }
+
+    const { currentStep, targetStep, targetStepIndex, skippedSteps } = overrideCtx;
+    const now = new Date();
+    const skipAuditComment = `Bỏ qua do ${actor.name} (${actor.role.name}) duyệt vượt quyền: ${trimmedReason}`;
+
+    // Khóa cập nhật nguyên tử trên bước CURRENT để chống xung đột đồng thời
+    const currentLock = await tx.requestApprovalStep.updateMany({
+      where: {
+        id: currentStep.id,
+        status: ApprovalStepStatus.CURRENT,
+      },
+      data: {
+        status: ApprovalStepStatus.SKIPPED,
+        comment: skipAuditComment,
+        actedAt: now,
+      },
+    });
+
+    if (currentLock.count === 0) {
+      throw new WorkflowError(
+        "Bước phê duyệt hiện tại vừa được xử lý trước đó. Vui lòng tải lại trang.",
+        "INVALID_STATE"
+      );
+    }
+
+    // Đánh dấu các bước trung gian WAITING bị vượt qua sang SKIPPED
+    const intermediateSkippedIds = skippedSteps
+      .filter((s) => s.id !== currentStep.id)
+      .map((s) => s.id);
+
+    if (intermediateSkippedIds.length > 0) {
+      await tx.requestApprovalStep.updateMany({
+        where: {
+          id: { in: intermediateSkippedIds },
+          status: ApprovalStepStatus.WAITING,
+        },
+        data: {
+          status: ApprovalStepStatus.SKIPPED,
+          comment: skipAuditComment,
+          actedAt: now,
+        },
+      });
+    }
+
+    // Chốt APPROVED cho bước của actor
+    await tx.requestApprovalStep.update({
+      where: { id: targetStep.id },
+      data: {
+        status: ApprovalStepStatus.APPROVED,
+        actedById: actor.id,
+        comment: `[Duyệt vượt quyền] ${trimmedReason}`,
+        actedAt: now,
+      },
+    });
+
+    // Tìm bước WAITING tiếp theo sau bước của actor (nếu còn)
+    const remainingSteps = leaveRequest.approvalSteps.slice(targetStepIndex + 1);
+    let nextActivatedStep: (typeof remainingSteps)[number] | null = null;
+
+    for (let i = 0; i < remainingSteps.length; i++) {
+      const candidate = remainingSteps[i];
+      const isCandidateFinal = i === remainingSteps.length - 1;
+
+      if (candidate.status !== ApprovalStepStatus.WAITING) {
+        continue;
+      }
+
+      const eligibleApprovers = await findEligibleApproversForStep(
+        {
+          approverRoleId: candidate.approverRoleId,
+          scope: candidate.scope,
+          targetDepartmentId: candidate.targetDepartmentId,
+        },
+        {
+          client: tx,
+          excludeUserId: isCandidateFinal ? undefined : leaveRequest.requesterId,
+        }
+      );
+
+      if (eligibleApprovers.length === 0) {
+        if (!isCandidateFinal) {
+          await tx.requestApprovalStep.update({
+            where: { id: candidate.id },
+            data: {
+              status: ApprovalStepStatus.SKIPPED,
+              comment: `Tự động bỏ qua do hiện không có nhân sự giữ chức vụ ${candidate.approverRole.name} phù hợp`,
+              actedAt: now,
+            },
+          });
+          continue;
+        }
+
+        throw new WorkflowError(
+          `Không tìm thấy nhân sự giữ chức vụ ${candidate.approverRole.name} cho bước phê duyệt cuối cùng.`,
+          "NO_APPROVER_AVAILABLE"
+        );
+      }
+
+      await tx.requestApprovalStep.update({
+        where: { id: candidate.id },
+        data: {
+          status: ApprovalStepStatus.CURRENT,
+        },
+      });
+
+      nextActivatedStep = candidate;
+      break;
+    }
+
+    const isFullyApproved = nextActivatedStep === null;
+
+    const updatedRequest = await tx.leaveRequest.update({
+      where: { id: leaveRequest.id },
+      data: isFullyApproved
+        ? {
+            status: RequestStatus.APPROVED,
+            currentStepOrder: null,
+            completedAt: now,
+          }
+        : {
+            currentStepOrder: nextActivatedStep!.stepOrder,
+          },
+      include: {
+        requester: {
+          include: {
+            role: true,
+            department: true,
+          },
+        },
+        approvalSteps: {
+          orderBy: { stepOrder: "asc" },
+          include: {
+            approverRole: true,
+            targetDepartment: true,
+            actedBy: true,
+          },
+        },
+      },
+    });
+
+    return {
+      request: updatedRequest,
+      approvedStepName: targetStep.stepName,
+      skippedCount: skippedSteps.length,
+      isFullyApproved,
+      nextStepName: nextActivatedStep?.stepName ?? null,
+    };
+  });
+}
+
+/**
+ * 6. CẤP TRÊN TỪ CHỐI VƯỢT QUYỀN (OVERRIDE REJECT):
+ * - Bỏ qua (SKIPPED) các bước cấp dưới kèm ghi chú kiểm toán.
+ * - Đánh dấu bước của actor = REJECTED và dừng toàn bộ luồng đơn ngay lập tức.
+ */
+export async function overrideRejectRequestStep(input: OverrideDecisionInput) {
+  const trimmedReason = input.reason.trim();
+  if (trimmedReason.length < 3) {
+    throw new WorkflowError(
+      "Vui lòng nhập lý do từ chối vượt quyền tối thiểu 3 ký tự.",
+      "VALIDATION_ERROR"
+    );
+  }
+
+  return db.$transaction(async (tx) => {
+    const actor = await tx.user.findFirst({
+      where: {
+        id: input.actorId,
+        isActive: true,
+      },
+      include: {
+        role: true,
+        department: true,
+      },
+    });
+
+    if (!actor) {
+      throw new WorkflowError(
+        "Tài khoản phê duyệt không hợp lệ hoặc đã ngừng hoạt động.",
+        "FORBIDDEN"
+      );
+    }
+
+    await lockLeaveRequest(tx, input.requestId);
+    const leaveRequest = await tx.leaveRequest.findUnique({
+      where: { id: input.requestId },
+      include: {
+        approvalSteps: {
+          orderBy: { stepOrder: "asc" },
+          include: {
+            approverRole: true,
+          },
+        },
+      },
+    });
+
+    if (!leaveRequest) {
+      throw new WorkflowError("Không tìm thấy đơn xin nghỉ phép.", "REQUEST_NOT_FOUND");
+    }
+
+    if (leaveRequest.status !== RequestStatus.PENDING) {
+      throw new WorkflowError(
+        "Đơn này đã kết thúc xử lý, không thể từ chối vượt quyền.",
+        "INVALID_STATE"
+      );
+    }
+
+    const overrideCtx = resolveOverrideTargetStep(
+      actor,
+      leaveRequest.requesterId,
+      leaveRequest.approvalSteps
+    );
+
+    if (!overrideCtx) {
+      throw new WorkflowError(
+        "Bạn không có thẩm quyền từ chối vượt quyền cho đơn này.",
+        "FORBIDDEN"
+      );
+    }
+
+    const { currentStep, targetStep, skippedSteps } = overrideCtx;
+    const now = new Date();
+    const skipAuditComment = `Bỏ qua do ${actor.name} (${actor.role.name}) từ chối vượt quyền: ${trimmedReason}`;
+
+    const currentLock = await tx.requestApprovalStep.updateMany({
+      where: {
+        id: currentStep.id,
+        status: ApprovalStepStatus.CURRENT,
+      },
+      data: {
+        status: ApprovalStepStatus.SKIPPED,
+        comment: skipAuditComment,
+        actedAt: now,
+      },
+    });
+
+    if (currentLock.count === 0) {
+      throw new WorkflowError(
+        "Bước phê duyệt hiện tại vừa được xử lý trước đó. Vui lòng tải lại trang.",
+        "INVALID_STATE"
+      );
+    }
+
+    const intermediateSkippedIds = skippedSteps
+      .filter((s) => s.id !== currentStep.id)
+      .map((s) => s.id);
+
+    if (intermediateSkippedIds.length > 0) {
+      await tx.requestApprovalStep.updateMany({
+        where: {
+          id: { in: intermediateSkippedIds },
+          status: ApprovalStepStatus.WAITING,
+        },
+        data: {
+          status: ApprovalStepStatus.SKIPPED,
+          comment: skipAuditComment,
+          actedAt: now,
+        },
+      });
+    }
+
+    await tx.requestApprovalStep.update({
+      where: { id: targetStep.id },
+      data: {
+        status: ApprovalStepStatus.REJECTED,
+        actedById: actor.id,
+        comment: `[Từ chối vượt quyền] ${trimmedReason}`,
+        actedAt: now,
+      },
+    });
+
+    const updatedRequest = await tx.leaveRequest.update({
+      where: { id: leaveRequest.id },
+      data: {
+        status: RequestStatus.REJECTED,
+        currentStepOrder: null,
+        completedAt: now,
+      },
+      include: {
+        requester: {
+          include: {
+            role: true,
+            department: true,
+          },
+        },
+        approvalSteps: {
+          orderBy: { stepOrder: "asc" },
+          include: {
+            approverRole: true,
+            targetDepartment: true,
+            actedBy: true,
+          },
+        },
+      },
+    });
+
+    return {
+      request: updatedRequest,
+      rejectedStepName: targetStep.stepName,
+      skippedCount: skippedSteps.length,
+    };
   });
 }

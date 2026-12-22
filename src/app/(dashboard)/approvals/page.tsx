@@ -3,6 +3,7 @@ import { canUserApproveRequests, requireCurrentUser } from "@/lib/session";
 import { getUserPreferences } from "@/lib/preferences";
 import { getMessages } from "@/lib/i18n";
 import {
+  getOverrideableRequestsForUser,
   getPendingApprovalRequestsForUser,
   getProcessedApprovalHistoryForUser,
 } from "@/features/leave-requests/server/queries";
@@ -18,12 +19,16 @@ export default async function ApprovalsPage() {
     redirect("/requests");
   }
 
-  const [pendingRequests, processedRequests] = await Promise.all([
-    getPendingApprovalRequestsForUser(currentUser),
-    getProcessedApprovalHistoryForUser(currentUser.id),
-  ]);
+  const [pendingRequests, overrideableRequests, processedRequests] =
+    await Promise.all([
+      getPendingApprovalRequestsForUser(currentUser),
+      getOverrideableRequestsForUser(currentUser),
+      getProcessedApprovalHistoryForUser(currentUser.id),
+    ]);
 
   const t = getMessages(lang);
+  const showOverrideTab =
+    currentUser.role.level >= 3 || overrideableRequests.length > 0;
 
   return (
     <div className="space-y-7">
@@ -34,7 +39,9 @@ export default async function ApprovalsPage() {
       <ApprovalInboxTabs
         currentUserId={currentUser.id}
         pendingRequests={pendingRequests}
+        overrideableRequests={overrideableRequests}
         processedRequests={processedRequests}
+        showOverrideTab={showOverrideTab}
         lang={lang}
       />
     </div>
