@@ -448,14 +448,15 @@ export async function updateUserAssignmentAction(input: {
     // Chặn admin tự hạ chức vụ của chính mình khỏi quyền quản trị để tránh tự khóa
     if (
       parsed.data.userId === auth.actor.id &&
+      targetRole.code !== ROLE_CODES.ADMIN &&
       targetRole.code !== ROLE_CODES.DIRECTOR &&
       targetRole.code !== ROLE_CODES.VICE_DIRECTOR
     ) {
       return {
         success: false,
         error: auth.isEn
-          ? "You cannot remove your own Director/Vice Director admin role."
-          : "Bạn không thể tự chuyển chức vụ của chính mình ra khỏi quyền Ban Giám đốc.",
+          ? "You cannot remove your own Admin/Director management role."
+          : "Bạn không thể tự chuyển chức vụ của chính mình ra khỏi nhóm quyền Quản trị / Ban Giám đốc.",
       };
     }
 

@@ -17,6 +17,7 @@ export interface Messages {
     monitor: string;
     organization: string;
     workflows: string;
+    adminSection: string;
     myRequests: string;
     newRequest: string;
     roleLabel: string;
@@ -221,6 +222,7 @@ const VI_MESSAGES: Messages = {
     monitor: "Giám sát công ty",
     organization: "Tổ chức & Nhân sự",
     workflows: "Quy trình duyệt",
+    adminSection: "Quản trị hệ thống",
     myRequests: "Đơn của tôi",
     newRequest: "Tạo đơn mới",
     roleLabel: "Chức vụ",
@@ -465,6 +467,7 @@ const EN_MESSAGES: Messages = {
     monitor: "Company Monitor",
     organization: "Organization",
     workflows: "Workflows",
+    adminSection: "Administration",
     myRequests: "My Requests",
     newRequest: "New Request",
     roleLabel: "Role",
@@ -692,6 +695,7 @@ export function getMessages(locale: Locale): Messages {
 }
 
 const EN_ROLE_NAMES: Record<string, string> = {
+  ADMIN: "System Admin",
   NV: "Employee",
   TN: "Team Lead",
   TP: "Department Head",
