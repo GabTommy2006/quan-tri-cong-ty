@@ -15,6 +15,7 @@ import {
 } from "@/lib/i18n";
 import { getPendingApprovalCountForUser } from "@/features/leave-requests/server/queries";
 import { LogoutButton } from "@/features/auth/components/LogoutButton";
+import { ChangePasswordButton } from "@/features/auth/components/ChangePasswordButton";
 import { DashboardNav } from "@/components/layout/DashboardNav";
 import { PreferencesToggle } from "@/components/layout/PreferencesToggle";
 import { DatabaseSetupNotice } from "@/components/layout/DatabaseSetupNotice";
@@ -133,7 +134,10 @@ export default async function DashboardLayout({
               </span>
             </div>
 
-            <LogoutButton lang={lang} />
+            <div className="space-y-2">
+              <ChangePasswordButton lang={lang} />
+              <LogoutButton lang={lang} />
+            </div>
           </div>
         </div>
       </aside>

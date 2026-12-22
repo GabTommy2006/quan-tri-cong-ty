@@ -467,7 +467,28 @@ export async function activateWorkflowVersionAction(input: {
   try {
     const target = await db.workflow.findUnique({
       where: { id: parsed.data.workflowId },
-      select: { id: true, code: true, version: true, isActive: true },
+      select: {
+        id: true,
+        code: true,
+        version: true,
+        isActive: true,
+        steps: {
+          orderBy: { stepOrder: "desc" },
+          take: 1,
+          select: {
+            approverRole: {
+              select: {
+                name: true,
+                _count: {
+                  select: {
+                    users: { where: { isActive: true } },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
     });
 
     if (!target) {
@@ -476,6 +497,16 @@ export async function activateWorkflowVersionAction(input: {
         error: isEn
           ? "Workflow version not found."
           : "Không tìm thấy phiên bản quy trình.",
+      };
+    }
+
+    const finalStepRole = target.steps[0]?.approverRole;
+    if (!finalStepRole || finalStepRole._count.users === 0) {
+      return {
+        success: false,
+        error: isEn
+          ? "Cannot activate this version because its final approval step has no active employees."
+          : `Không thể kích hoạt phiên bản v${target.version} vì bước chốt cuối (${finalStepRole?.name ?? "?"}) hiện không có nhân sự nào đang hoạt động.`,
       };
     }
 

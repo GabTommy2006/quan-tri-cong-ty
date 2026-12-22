@@ -61,7 +61,7 @@ export const updateRoleSchema = z.object({
   level: z.coerce
     .number()
     .int("Cấp bậc phải là số nguyên.")
-    .min(1, "Cấp bậc tối thiểu là 1.")
+    .min(0, "Cấp bậc tối thiểu là 0.")
     .max(99, "Cấp bậc tối đa là 99."),
   description: z.string().trim().max(250).optional().nullable(),
 });
@@ -104,4 +104,12 @@ export const updateUserAssignmentSchema = z.object({
 export const toggleUserActiveSchema = z.object({
   userId: z.string().min(1),
   isActive: z.boolean(),
+});
+
+export const resetUserPasswordSchema = z.object({
+  userId: z.string().min(1),
+  newPassword: z
+    .string()
+    .min(6, "Mật khẩu mới tối thiểu 6 ký tự.")
+    .max(100, "Mật khẩu mới tối đa 100 ký tự."),
 });

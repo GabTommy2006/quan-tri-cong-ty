@@ -2,16 +2,26 @@
 
 import { revalidatePath } from "next/cache";
 import bcrypt from "bcryptjs";
-import { Prisma } from "@prisma/client";
+import {
+  ApprovalStepStatus,
+  ApproverScope,
+  Prisma,
+  RequestStatus,
+} from "@prisma/client";
 import { db } from "@/lib/db";
 import { canUserManageOrganization, requireCurrentUser } from "@/lib/session";
 import { getUserPreferences } from "@/lib/preferences";
 import type { ActionResult } from "@/lib/action-result";
-import { ROLE_CODES } from "./types";
+import {
+  ROLE_CODES,
+  SYSTEM_ROLE_CODES,
+  TOP_PRIVILEGED_ROLE_CODES,
+} from "./types";
 import {
   createDepartmentSchema,
   createRoleSchema,
   createUserSchema,
+  resetUserPasswordSchema,
   toggleUserActiveSchema,
   updateDepartmentSchema,
   updateRoleSchema,
@@ -38,12 +48,92 @@ async function assertAdminContext() {
       ok: false as const,
       isEn,
       error: isEn
-        ? "Only Directors and Vice Directors can manage organization settings."
-        : "Chỉ Ban Giám đốc (PGĐ, GĐ) mới có quyền quản trị tổ chức và nhân sự.",
+        ? "Only System Admins and Board of Directors can manage organization settings."
+        : "Chỉ Quản trị hệ thống hoặc Ban Giám đốc (PGĐ, GĐ) mới có quyền quản trị tổ chức và nhân sự.",
     };
   }
 
   return { ok: true as const, actor, isEn };
+}
+
+function isTopPrivilegedRole(roleCode: string): boolean {
+  return TOP_PRIVILEGED_ROLE_CODES.has(roleCode);
+}
+
+/**
+ * Kiểm tra xem việc khóa hoặc chuyển chức vụ của `userId` có khiến một đơn đang PENDING
+ * bị kẹt ở bước phê duyệt cuối cùng do không còn ai khác giữ chức vụ đó hay không.
+ */
+async function countStrandedPendingFinalRequests(user: {
+  id: string;
+  roleId: string;
+  departmentId: string;
+}): Promise<number> {
+  const pendingRequests = await db.leaveRequest.findMany({
+    where: {
+      status: RequestStatus.PENDING,
+      approvalSteps: {
+        some: {
+          approverRoleId: user.roleId,
+          status: {
+            in: [ApprovalStepStatus.CURRENT, ApprovalStepStatus.WAITING],
+          },
+        },
+      },
+    },
+    select: {
+      id: true,
+      approvalSteps: {
+        orderBy: { stepOrder: "desc" },
+        take: 1,
+        select: {
+          approverRoleId: true,
+          scope: true,
+          targetDepartmentId: true,
+          status: true,
+        },
+      },
+    },
+  });
+
+  let stranded = 0;
+
+  for (const req of pendingRequests) {
+    const finalStep = req.approvalSteps[0];
+    if (
+      !finalStep ||
+      finalStep.approverRoleId !== user.roleId ||
+      (finalStep.status !== ApprovalStepStatus.CURRENT &&
+        finalStep.status !== ApprovalStepStatus.WAITING)
+    ) {
+      continue;
+    }
+
+    if (
+      finalStep.scope === ApproverScope.SAME_DEPARTMENT &&
+      finalStep.targetDepartmentId !== user.departmentId
+    ) {
+      continue;
+    }
+
+    const otherApproversCount = await db.user.count({
+      where: {
+        id: { not: user.id },
+        isActive: true,
+        roleId: finalStep.approverRoleId,
+        ...(finalStep.scope === ApproverScope.SAME_DEPARTMENT &&
+        finalStep.targetDepartmentId
+          ? { departmentId: finalStep.targetDepartmentId }
+          : {}),
+      },
+    });
+
+    if (otherApproversCount === 0) {
+      stranded++;
+    }
+  }
+
+  return stranded;
 }
 
 function isUniqueConstraintError(error: unknown): boolean {
@@ -292,11 +382,36 @@ export async function updateRoleAction(input: {
   }
 
   try {
+    const existingRole = await db.role.findUnique({
+      where: { id: parsed.data.id },
+      select: { id: true, code: true, level: true },
+    });
+
+    if (!existingRole) {
+      return {
+        success: false,
+        error: auth.isEn
+          ? "Role not found."
+          : "Không tìm thấy chức vụ cần cập nhật.",
+      };
+    }
+
+    const isSystemRole = SYSTEM_ROLE_CODES.has(existingRole.code);
+    if (!isSystemRole && parsed.data.level < 1) {
+      return {
+        success: false,
+        error: auth.isEn
+          ? "Custom role level must be at least 1."
+          : "Cấp bậc chức vụ tùy chỉnh tối thiểu là 1.",
+      };
+    }
+
     await db.role.update({
       where: { id: parsed.data.id },
       data: {
         name: parsed.data.name,
-        level: parsed.data.level,
+        // Khóa cố định level của các chức vụ hệ thống để không làm lệch logic duyệt & vượt quyền
+        level: isSystemRole ? existingRole.level : parsed.data.level,
         description: parsed.data.description || null,
       },
     });
@@ -352,7 +467,7 @@ export async function createUserAction(input: {
       }),
       db.role.findUnique({
         where: { id: parsed.data.roleId },
-        select: { id: true },
+        select: { id: true, code: true },
       }),
     ]);
 
@@ -362,6 +477,18 @@ export async function createUserAction(input: {
         error: auth.isEn
           ? "Selected department or role does not exist."
           : "Phòng ban hoặc chức vụ đã chọn không tồn tại.",
+      };
+    }
+
+    if (
+      !isTopPrivilegedRole(auth.actor.role.code) &&
+      isTopPrivilegedRole(role.code)
+    ) {
+      return {
+        success: false,
+        error: auth.isEn
+          ? "Only System Admins or Directors can assign Admin or Director roles."
+          : "Chỉ Quản trị hệ thống hoặc Giám đốc mới có quyền gán chức vụ Admin / Giám đốc.",
       };
     }
 
@@ -425,7 +552,17 @@ export async function updateUserAssignmentAction(input: {
   }
 
   try {
-    const [dept, targetRole] = await Promise.all([
+    const [existingUser, dept, targetRole] = await Promise.all([
+      db.user.findUnique({
+        where: { id: parsed.data.userId },
+        select: {
+          id: true,
+          isActive: true,
+          roleId: true,
+          departmentId: true,
+          role: { select: { code: true } },
+        },
+      }),
       db.department.findUnique({
         where: { id: parsed.data.departmentId },
         select: { id: true },
@@ -436,12 +573,25 @@ export async function updateUserAssignmentAction(input: {
       }),
     ]);
 
-    if (!dept || !targetRole) {
+    if (!existingUser || !dept || !targetRole) {
       return {
         success: false,
         error: auth.isEn
-          ? "Selected department or role does not exist."
-          : "Phòng ban hoặc chức vụ không tồn tại.",
+          ? "Selected user, department, or role does not exist."
+          : "Nhân sự, phòng ban hoặc chức vụ không tồn tại.",
+      };
+    }
+
+    if (
+      !isTopPrivilegedRole(auth.actor.role.code) &&
+      (isTopPrivilegedRole(existingUser.role.code) ||
+        isTopPrivilegedRole(targetRole.code))
+    ) {
+      return {
+        success: false,
+        error: auth.isEn
+          ? "Only System Admins or Directors can modify Admin or Director accounts."
+          : "Chỉ Quản trị hệ thống hoặc Giám đốc mới có quyền chỉnh sửa hoặc gán chức vụ Admin / Giám đốc.",
       };
     }
 
@@ -458,6 +608,22 @@ export async function updateUserAssignmentAction(input: {
           ? "You cannot remove your own Admin/Director management role."
           : "Bạn không thể tự chuyển chức vụ của chính mình ra khỏi nhóm quyền Quản trị / Ban Giám đốc.",
       };
+    }
+
+    if (
+      existingUser.isActive &&
+      (existingUser.roleId !== parsed.data.roleId ||
+        existingUser.departmentId !== parsed.data.departmentId)
+    ) {
+      const strandedCount = await countStrandedPendingFinalRequests(existingUser);
+      if (strandedCount > 0) {
+        return {
+          success: false,
+          error: auth.isEn
+            ? `Cannot reassign this user because they are the sole final approver for ${strandedCount} pending request(s).`
+            : `Không thể đổi chức vụ/phòng ban vì nhân sự này đang là người duyệt chốt cuối duy nhất của ${strandedCount} đơn đang chờ duyệt.`,
+        };
+      }
     }
 
     await db.user.update({
@@ -512,6 +678,48 @@ export async function toggleUserActiveAction(input: {
   }
 
   try {
+    const existingUser = await db.user.findUnique({
+      where: { id: parsed.data.userId },
+      select: {
+        id: true,
+        isActive: true,
+        roleId: true,
+        departmentId: true,
+        role: { select: { code: true } },
+      },
+    });
+
+    if (!existingUser) {
+      return {
+        success: false,
+        error: auth.isEn ? "User not found." : "Không tìm thấy tài khoản nhân sự.",
+      };
+    }
+
+    if (
+      !isTopPrivilegedRole(auth.actor.role.code) &&
+      isTopPrivilegedRole(existingUser.role.code)
+    ) {
+      return {
+        success: false,
+        error: auth.isEn
+          ? "Only System Admins or Directors can lock or unlock Admin/Director accounts."
+          : "Chỉ Quản trị hệ thống hoặc Giám đốc mới có quyền khóa/mở khóa tài khoản Admin hoặc Giám đốc.",
+      };
+    }
+
+    if (!parsed.data.isActive && existingUser.isActive) {
+      const strandedCount = await countStrandedPendingFinalRequests(existingUser);
+      if (strandedCount > 0) {
+        return {
+          success: false,
+          error: auth.isEn
+            ? `Cannot lock this account because they are the sole final approver for ${strandedCount} pending request(s).`
+            : `Không thể khóa tài khoản vì nhân sự này đang là người duyệt chốt cuối duy nhất của ${strandedCount} đơn đang chờ duyệt.`,
+        };
+      }
+    }
+
     const updated = await db.$transaction(async (tx) => {
       const user = await tx.user.update({
         where: { id: parsed.data.userId },
@@ -546,6 +754,82 @@ export async function toggleUserActiveAction(input: {
       error: auth.isEn
         ? "Failed to update account status."
         : "Không thể thay đổi trạng thái tài khoản lúc này.",
+    };
+  }
+}
+
+export async function resetUserPasswordAction(input: {
+  userId: string;
+  newPassword: string;
+}): Promise<ActionResult> {
+  const auth = await assertAdminContext();
+  if (!auth.ok) return { success: false, error: auth.error };
+
+  const parsed = resetUserPasswordSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      success: false,
+      error: auth.isEn
+        ? "New password must be at least 6 characters."
+        : (parsed.error.issues[0]?.message ?? "Mật khẩu mới tối thiểu 6 ký tự."),
+    };
+  }
+
+  try {
+    const targetUser = await db.user.findUnique({
+      where: { id: parsed.data.userId },
+      select: {
+        id: true,
+        name: true,
+        role: { select: { code: true } },
+      },
+    });
+
+    if (!targetUser) {
+      return {
+        success: false,
+        error: auth.isEn ? "User not found." : "Không tìm thấy tài khoản nhân sự.",
+      };
+    }
+
+    if (
+      !isTopPrivilegedRole(auth.actor.role.code) &&
+      isTopPrivilegedRole(targetUser.role.code)
+    ) {
+      return {
+        success: false,
+        error: auth.isEn
+          ? "Only System Admins or Directors can reset passwords for Admin/Director accounts."
+          : "Chỉ Quản trị hệ thống hoặc Giám đốc mới có quyền đặt lại mật khẩu cho tài khoản Admin / Giám đốc.",
+      };
+    }
+
+    const passwordHash = await bcrypt.hash(parsed.data.newPassword, 10);
+
+    await db.$transaction([
+      db.user.update({
+        where: { id: targetUser.id },
+        data: { passwordHash },
+      }),
+      db.loginAttempt.deleteMany({
+        where: { userId: targetUser.id },
+      }),
+    ]);
+
+    revalidateOrgPaths();
+    return {
+      success: true,
+      message: auth.isEn
+        ? `Password reset for "${targetUser.name}".`
+        : `Đã đặt lại mật khẩu cho "${targetUser.name}".`,
+    };
+  } catch (error) {
+    console.error("Lỗi đặt lại mật khẩu:", error);
+    return {
+      success: false,
+      error: auth.isEn
+        ? "Failed to reset password."
+        : "Không thể đặt lại mật khẩu lúc này.",
     };
   }
 }

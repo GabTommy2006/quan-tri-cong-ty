@@ -7,6 +7,7 @@ import {
   Briefcase,
   Building2,
   CheckCircle2,
+  KeyRound,
   Loader2,
   Lock,
   Plus,
@@ -27,15 +28,22 @@ import {
   createDepartmentAction,
   createRoleAction,
   createUserAction,
+  resetUserPasswordAction,
   toggleUserActiveAction,
   updateDepartmentAction,
   updateRoleAction,
   updateUserAssignmentAction,
 } from "../actions";
+import {
+  ROLE_CODES,
+  SYSTEM_ROLE_CODES,
+  TOP_PRIVILEGED_ROLE_CODES,
+} from "../types";
 import type { OrganizationAdminData } from "../server/queries";
 
 interface OrganizationAdminBoardProps {
   currentUserId: string;
+  currentUserRoleCode: string;
   data: OrganizationAdminData;
   lang: Locale;
 }
@@ -50,11 +58,23 @@ function getInitials(fullName: string): string {
 
 export function OrganizationAdminBoard({
   currentUserId,
+  currentUserRoleCode,
   data,
   lang,
 }: OrganizationAdminBoardProps) {
   const router = useRouter();
   const t = getMessages(lang);
+  const canManageTopPrivileged = TOP_PRIVILEGED_ROLE_CODES.has(
+    currentUserRoleCode
+  );
+  const assignableRoles = canManageTopPrivileged
+    ? data.roles
+    : data.roles.filter((r) => !TOP_PRIVILEGED_ROLE_CODES.has(r.code));
+  const defaultNewRole =
+    assignableRoles.find((r) => r.code === ROLE_CODES.EMPLOYEE) ??
+    assignableRoles.find((r) => r.code !== ROLE_CODES.ADMIN) ??
+    assignableRoles[0];
+
   const [activeTab, setActiveTab] = useState<AdminTab>("USERS");
   const [feedback, setFeedback] = useState<{
     type: "success" | "error";
@@ -68,7 +88,7 @@ export function OrganizationAdminBoard({
   const [newEmpEmail, setNewEmpEmail] = useState("");
   const [newEmpPassword, setNewEmpPassword] = useState("123456");
   const [newEmpDeptId, setNewEmpDeptId] = useState(data.departments[0]?.id ?? "");
-  const [newEmpRoleId, setNewEmpRoleId] = useState(data.roles[0]?.id ?? "");
+  const [newEmpRoleId, setNewEmpRoleId] = useState(defaultNewRole?.id ?? "");
 
   // Form tạo Phòng ban mới
   const [newDeptCode, setNewDeptCode] = useState("");
@@ -338,7 +358,7 @@ export function OrganizationAdminBoard({
                   disabled={isPending}
                   ariaLabel={t.organization.users.role}
                   onChange={setNewEmpRoleId}
-                  options={data.roles.map((r) => ({
+                  options={assignableRoles.map((r) => ({
                     value: r.id,
                     label: translateRoleName(r.code, r.name, lang),
                     badge: `${r.code} · L${r.level}`,
@@ -369,8 +389,10 @@ export function OrganizationAdminBoard({
                 key={`${user.id}-${user.name}-${user.departmentId}-${user.roleId}-${user.isActive}`}
                 user={user}
                 isSelf={user.id === currentUserId}
+                canManageTopPrivileged={canManageTopPrivileged}
                 departments={data.departments}
                 roles={data.roles}
+                assignableRoles={assignableRoles}
                 lang={lang}
                 inputClass={inputClass}
                 onResult={showResult}
@@ -587,16 +609,20 @@ export function OrganizationAdminBoard({
 function UserRowCard({
   user,
   isSelf,
+  canManageTopPrivileged,
   departments,
   roles,
+  assignableRoles,
   lang,
   inputClass,
   onResult,
 }: {
   user: OrganizationAdminData["users"][number];
   isSelf: boolean;
+  canManageTopPrivileged: boolean;
   departments: OrganizationAdminData["departments"];
   roles: OrganizationAdminData["roles"];
+  assignableRoles: OrganizationAdminData["roles"];
   lang: Locale;
   inputClass: string;
   onResult: (res: { success: boolean; message?: string; error?: string }) => void;
@@ -605,12 +631,20 @@ function UserRowCard({
   const [name, setName] = useState(user.name);
   const [departmentId, setDepartmentId] = useState(user.departmentId);
   const [roleId, setRoleId] = useState(user.roleId);
+  const [isResettingPassword, setIsResettingPassword] = useState(false);
+  const [newPassword, setNewPassword] = useState("");
   const [isPending, startTransition] = useTransition();
 
+  const isTargetProtected =
+    !canManageTopPrivileged && TOP_PRIVILEGED_ROLE_CODES.has(user.role.code);
+
+  const visibleRoleOptions = isTargetProtected ? roles : assignableRoles;
+
   const isDirty =
-    name.trim() !== user.name ||
-    departmentId !== user.departmentId ||
-    roleId !== user.roleId;
+    !isTargetProtected &&
+    (name.trim() !== user.name ||
+      departmentId !== user.departmentId ||
+      roleId !== user.roleId);
 
   function handleSave() {
     startTransition(async () => {
@@ -634,13 +668,29 @@ function UserRowCard({
     });
   }
 
+  function handleResetPassword(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    startTransition(async () => {
+      const res = await resetUserPasswordAction({
+        userId: user.id,
+        newPassword,
+      });
+      onResult(res);
+      if (res.success) {
+        setNewPassword("");
+        setIsResettingPassword(false);
+      }
+    });
+  }
+
   return (
     <div
       className={cn(
-        "surface-card flex flex-col gap-4 p-5 lg:flex-row lg:items-center lg:justify-between",
+        "surface-card space-y-4 p-5",
         !user.isActive && "opacity-70"
       )}
     >
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
       <div className="flex items-center gap-3.5 lg:w-64 lg:shrink-0">
         <div
           className={cn(
@@ -689,7 +739,7 @@ function UserRowCard({
         <input
           type="text"
           value={name}
-          disabled={isPending}
+          disabled={isPending || isTargetProtected}
           onChange={(e) => setName(e.target.value)}
           aria-label={t.organization.users.fullName}
           className={inputClass}
@@ -697,7 +747,7 @@ function UserRowCard({
 
         <CustomSelect
           value={departmentId}
-          disabled={isPending}
+          disabled={isPending || isTargetProtected}
           ariaLabel={t.organization.users.department}
           onChange={setDepartmentId}
           options={departments.map((d) => ({
@@ -709,10 +759,10 @@ function UserRowCard({
 
         <CustomSelect
           value={roleId}
-          disabled={isPending}
+          disabled={isPending || isTargetProtected}
           ariaLabel={t.organization.users.role}
           onChange={setRoleId}
-          options={roles.map((r) => ({
+          options={visibleRoleOptions.map((r) => ({
             value: r.id,
             label: translateRoleName(r.code, r.name, lang),
             badge: `${r.code} · L${r.level}`,
@@ -720,10 +770,10 @@ function UserRowCard({
         />
       </div>
 
-      <div className="flex items-center justify-end gap-2 lg:shrink-0">
+      <div className="flex flex-wrap items-center justify-end gap-2 lg:shrink-0">
         <button
           type="button"
-          disabled={!isDirty || isPending}
+          disabled={!isDirty || isPending || isTargetProtected}
           onClick={handleSave}
           className="inline-flex items-center gap-1.5 rounded-xl bg-[#0F766E] px-3.5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#0D9488] disabled:cursor-not-allowed disabled:opacity-40"
         >
@@ -737,7 +787,17 @@ function UserRowCard({
 
         <button
           type="button"
-          disabled={isPending || (isSelf && user.isActive)}
+          disabled={isPending || isTargetProtected}
+          onClick={() => setIsResettingPassword((prev) => !prev)}
+          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-[#F6F5F1] px-3 py-2.5 text-xs font-semibold text-slate-700 transition-colors hover:border-[#0F766E] hover:text-[#0F766E] disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:bg-[#111110] dark:text-slate-300 dark:hover:border-teal-500 dark:hover:text-teal-300"
+        >
+          <KeyRound className="h-3.5 w-3.5" />
+          <span>{t.organization.users.resetPassword}</span>
+        </button>
+
+        <button
+          type="button"
+          disabled={isPending || isTargetProtected || (isSelf && user.isActive)}
           onClick={handleToggleActive}
           className={cn(
             "inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2.5 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40",
@@ -759,6 +819,49 @@ function UserRowCard({
           )}
         </button>
       </div>
+      </div>
+
+      {isResettingPassword && !isTargetProtected ? (
+        <form
+          onSubmit={handleResetPassword}
+          className="flex flex-wrap items-center gap-2.5 border-t border-slate-200/70 pt-3.5 dark:border-slate-800"
+        >
+          <input
+            type="password"
+            required
+            minLength={6}
+            maxLength={100}
+            value={newPassword}
+            disabled={isPending}
+            onChange={(e) => setNewPassword(e.target.value)}
+            placeholder={t.organization.users.newPasswordPlaceholder}
+            className={cn(inputClass, "max-w-xs")}
+          />
+          <button
+            type="submit"
+            disabled={isPending || newPassword.length < 6}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#18181B] px-3.5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#0F766E] disabled:opacity-45 dark:bg-[#0F766E] dark:hover:bg-[#0D9488]"
+          >
+            {isPending ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <KeyRound className="h-3.5 w-3.5" />
+            )}
+            <span>{t.organization.users.confirmReset}</span>
+          </button>
+          <button
+            type="button"
+            disabled={isPending}
+            onClick={() => {
+              setIsResettingPassword(false);
+              setNewPassword("");
+            }}
+            className="rounded-xl px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+          >
+            {t.organization.users.cancelReset}
+          </button>
+        </form>
+      ) : null}
     </div>
   );
 }
@@ -863,6 +966,7 @@ function RoleRowCard({
   onResult: (res: { success: boolean; message?: string; error?: string }) => void;
 }) {
   const t = getMessages(lang);
+  const isSystemRole = SYSTEM_ROLE_CODES.has(role.code);
   const [name, setName] = useState(role.name);
   const [level, setLevel] = useState(String(role.level));
   const [description, setDescription] = useState(role.description ?? "");
@@ -870,7 +974,7 @@ function RoleRowCard({
 
   const isDirty =
     name.trim() !== role.name ||
-    Number(level) !== role.level ||
+    (!isSystemRole && Number(level) !== role.level) ||
     description.trim() !== (role.description ?? "");
 
   function handleSave() {
@@ -878,7 +982,7 @@ function RoleRowCard({
       const res = await updateRoleAction({
         id: role.id,
         name,
-        level: Number(level),
+        level: isSystemRole ? role.level : Number(level),
         description: description || null,
       });
       onResult(res);
@@ -895,6 +999,11 @@ function RoleRowCard({
           <span className="tabular-nums rounded-lg bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
             Level {role.level}
           </span>
+          {isSystemRole ? (
+            <span className="rounded-md bg-[#F6F5F1] px-2 py-0.5 text-[11px] font-semibold text-slate-500 dark:bg-[#242422] dark:text-slate-400">
+              {t.organization.roles.systemTag}
+            </span>
+          ) : null}
         </div>
         <span className="tabular-nums text-xs font-semibold text-slate-500 dark:text-slate-400">
           {role._count.users} {t.organization.roles.memberCount}
@@ -911,10 +1020,10 @@ function RoleRowCard({
         />
         <input
           type="number"
-          min={1}
+          min={isSystemRole ? 0 : 1}
           max={99}
           value={level}
-          disabled={isPending}
+          disabled={isPending || isSystemRole}
           onChange={(e) => setLevel(e.target.value)}
           className={cn(inputClass, "tabular-nums")}
         />

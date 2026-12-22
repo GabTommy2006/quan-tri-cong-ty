@@ -1,4 +1,5 @@
-import { requireCurrentUser } from "@/lib/session";
+import { redirect } from "next/navigation";
+import { isSystemAdmin, requireCurrentUser } from "@/lib/session";
 import { getUserPreferences } from "@/lib/preferences";
 import { getMessages } from "@/lib/i18n";
 import { getTodayIsoDate } from "@/lib/format";
@@ -12,6 +13,10 @@ export default async function NewLeaveRequestPage() {
     getActiveWorkflowByCode(WORKFLOW_CODES.LEAVE_REQUEST),
     getUserPreferences(),
   ]);
+
+  if (isSystemAdmin(currentUser)) {
+    redirect("/admin/organization");
+  }
   const t = getMessages(lang);
 
   return (

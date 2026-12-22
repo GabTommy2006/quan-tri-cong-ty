@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { requireCurrentUser } from "@/lib/session";
+import { isSystemAdmin, requireCurrentUser } from "@/lib/session";
 import { getUserPreferences } from "@/lib/preferences";
 import type { ActionResult } from "@/lib/action-result";
 import {
@@ -58,6 +58,14 @@ export async function createLeaveRequestAction(
 
   try {
     const requester = await requireCurrentUser();
+    if (isSystemAdmin(requester)) {
+      return {
+        success: false,
+        error: isEn
+          ? "System Admin accounts cannot submit personal leave requests."
+          : "Tài khoản Quản trị hệ thống không được nộp đơn xin nghỉ phép cá nhân.",
+      };
+    }
     const { startDate, endDate, totalDays } = calculateWorkingDays(
       parsed.data.startDate,
       parsed.data.endDate
