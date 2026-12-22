@@ -28,8 +28,9 @@ async function main() {
   assertLocalSeed();
   console.log("Bắt đầu khởi tạo dữ liệu mẫu (Seed)...");
 
-  // 1. Khởi tạo 5 Chức vụ (Roles) từ Nhân viên -> Giám đốc
+  // 1. Khởi tạo Chức vụ (Roles): Quản trị hệ thống (ADMIN) + 5 cấp duyệt từ Nhân viên -> Giám đốc
   const rolesData = [
+    { code: "ADMIN", name: "Quản trị hệ thống", level: 0, description: "Quản trị cơ cấu tổ chức, nhân sự và quy trình" },
     { code: "NV", name: "Nhân viên", level: 1, description: "Nhân viên chuyên môn" },
     { code: "TN", name: "Trưởng nhóm", level: 2, description: "Quản lý trực tiếp cấp nhóm" },
     { code: "TP", name: "Trưởng phòng", level: 3, description: "Trưởng bộ phận / phòng ban" },
@@ -140,6 +141,13 @@ async function main() {
       email: "uyen.lht@congty.local",
       departmentId: bodDept.id,
       roleId: rolesMap.GD,
+    },
+    {
+      employeeCode: "ADMIN001",
+      name: "Quản trị hệ thống",
+      email: "admin@congty.local",
+      departmentId: bodDept.id,
+      roleId: rolesMap.ADMIN,
     },
   ];
 

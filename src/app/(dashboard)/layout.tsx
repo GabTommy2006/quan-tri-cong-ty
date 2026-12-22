@@ -5,6 +5,7 @@ import {
   canUserManageOrganization,
   canUserMonitorCompany,
   getCurrentUser,
+  isSystemAdmin,
 } from "@/lib/session";
 import { getUserPreferences } from "@/lib/preferences";
 import {
@@ -54,6 +55,7 @@ export default async function DashboardLayout({
   const canApprove = canUserApproveRequests(currentUser);
   const canMonitor = canUserMonitorCompany(currentUser);
   const canManageOrg = canUserManageOrganization(currentUser);
+  const isAdmin = isSystemAdmin(currentUser);
 
   return (
     <div className="min-h-screen lg:flex">
@@ -82,6 +84,7 @@ export default async function DashboardLayout({
 
           <div className="flex items-center gap-2 lg:block">
             <DashboardNav
+              isAdmin={isAdmin}
               canApprove={canApprove}
               canMonitor={canMonitor}
               canManageOrg={canManageOrg}

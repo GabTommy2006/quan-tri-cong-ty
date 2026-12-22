@@ -81,6 +81,9 @@ export async function getWorkflowAdminData(
       },
     }),
     db.role.findMany({
+      where: {
+        code: { not: "ADMIN" },
+      },
       orderBy: [{ level: "asc" }, { code: "asc" }],
       select: {
         id: true,

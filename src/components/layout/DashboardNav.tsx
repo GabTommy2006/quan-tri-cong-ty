@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils";
 import { getMessages, type Locale } from "@/lib/i18n";
 
 interface DashboardNavProps {
+  isAdmin: boolean;
   canApprove: boolean;
   canMonitor: boolean;
   canManageOrg: boolean;
@@ -23,7 +24,16 @@ interface DashboardNavProps {
   lang: Locale;
 }
 
+interface NavItem {
+  href: string;
+  label: string;
+  icon: typeof Building2;
+  isActive: boolean;
+  badge?: number;
+}
+
 export function DashboardNav({
+  isAdmin,
   canApprove,
   canMonitor,
   canManageOrg,
@@ -38,59 +48,125 @@ export function DashboardNav({
     setPendingHref(null);
   }, [pathname]);
 
-  const items = [
-    ...(canApprove
-      ? [
-          {
-            href: "/approvals",
-            label: t.nav.approvals,
-            icon: CheckCircle2,
-            isActive: pathname.startsWith("/approvals"),
-            badge: pendingApprovalCount > 0 ? pendingApprovalCount : undefined,
-          },
-        ]
-      : []),
-    ...(canMonitor
-      ? [
-          {
-            href: "/monitor",
-            label: t.nav.monitor,
-            icon: Building2,
-            isActive: pathname.startsWith("/monitor"),
-          },
-        ]
-      : []),
-    ...(canManageOrg
-      ? [
-          {
-            href: "/admin/organization",
-            label: t.nav.organization,
-            icon: Users,
-            isActive: pathname.startsWith("/admin/organization"),
-          },
-          {
-            href: "/admin/workflows",
-            label: t.nav.workflows,
-            icon: GitBranch,
-            isActive: pathname.startsWith("/admin/workflows"),
-          },
-        ]
-      : []),
-    {
-      href: "/requests",
-      label: t.nav.myRequests,
-      icon: FileText,
-      isActive:
-        pathname === "/requests" ||
-        (pathname.startsWith("/requests/") && pathname !== "/requests/new"),
-    },
-    {
-      href: "/requests/new",
-      label: t.nav.newRequest,
-      icon: PlusCircle,
-      isActive: pathname === "/requests/new",
-    },
-  ];
+  const adminItems: NavItem[] = canManageOrg
+    ? [
+        {
+          href: "/admin/organization",
+          label: t.nav.organization,
+          icon: Users,
+          isActive: pathname.startsWith("/admin/organization"),
+        },
+        {
+          href: "/admin/workflows",
+          label: t.nav.workflows,
+          icon: GitBranch,
+          isActive: pathname.startsWith("/admin/workflows"),
+        },
+      ]
+    : [];
+
+  const primaryItems: NavItem[] = isAdmin
+    ? [
+        ...adminItems,
+        {
+          href: "/monitor",
+          label: t.nav.monitor,
+          icon: Building2,
+          isActive: pathname.startsWith("/monitor"),
+        },
+      ]
+    : [
+        ...(canApprove
+          ? [
+              {
+                href: "/approvals",
+                label: t.nav.approvals,
+                icon: CheckCircle2,
+                isActive: pathname.startsWith("/approvals"),
+                badge:
+                  pendingApprovalCount > 0 ? pendingApprovalCount : undefined,
+              },
+            ]
+          : []),
+        ...(canMonitor
+          ? [
+              {
+                href: "/monitor",
+                label: t.nav.monitor,
+                icon: Building2,
+                isActive: pathname.startsWith("/monitor"),
+              },
+            ]
+          : []),
+        {
+          href: "/requests",
+          label: t.nav.myRequests,
+          icon: FileText,
+          isActive:
+            pathname === "/requests" ||
+            (pathname.startsWith("/requests/") && pathname !== "/requests/new"),
+        },
+        {
+          href: "/requests/new",
+          label: t.nav.newRequest,
+          icon: PlusCircle,
+          isActive: pathname === "/requests/new",
+        },
+      ];
+
+  function renderLink(item: NavItem) {
+    const Icon = item.icon;
+    const isNavigatingToThis = pendingHref === item.href;
+    const isVisuallyActive = pendingHref ? isNavigatingToThis : item.isActive;
+
+    return (
+      <Link
+        key={item.href}
+        href={item.href}
+        prefetch
+        onClick={() => {
+          if (!item.isActive) {
+            setPendingHref(item.href);
+          }
+        }}
+        className={cn(
+          "group flex items-center justify-between rounded-xl px-4 py-3 text-[15px] font-semibold transition-all duration-150 active:scale-[0.98]",
+          isVisuallyActive
+            ? "bg-[#18181B] text-white shadow-md shadow-slate-900/15 hover:bg-[#0F766E] dark:bg-[#0F766E] dark:hover:bg-[#0D9488]"
+            : "text-slate-700 hover:bg-[#CCFBF1] hover:text-[#0F766E] dark:text-slate-300 dark:hover:bg-[#134E4A]/50 dark:hover:text-white"
+        )}
+      >
+        <span className="flex items-center gap-3.5">
+          {isNavigatingToThis ? (
+            <Loader2 className="h-5 w-5 shrink-0 animate-spin text-white" />
+          ) : (
+            <Icon
+              className={cn(
+                "h-5 w-5 shrink-0 transition-colors",
+                isVisuallyActive
+                  ? "text-white"
+                  : "text-slate-500 group-hover:text-[#0F766E] dark:text-slate-400 dark:group-hover:text-white"
+              )}
+            />
+          )}
+          <span>{item.label}</span>
+        </span>
+
+        {item.badge !== undefined ? (
+          <span
+            className={cn(
+              "tabular-nums inline-flex min-w-6 items-center justify-center rounded-full px-2 py-0.5 text-xs font-bold",
+              isVisuallyActive
+                ? "bg-white/20 text-white"
+                : "bg-[#0F766E] text-white"
+            )}
+          >
+            {item.badge}
+          </span>
+        ) : null}
+      </Link>
+    );
+  }
 
   return (
     <>
@@ -104,61 +180,16 @@ export function DashboardNav({
       ) : null}
 
       <nav className="flex flex-row gap-1.5 lg:flex-col lg:gap-2" aria-label="Menu">
-        {items.map((item) => {
-          const Icon = item.icon;
-          const isNavigatingToThis = pendingHref === item.href;
-          const isVisuallyActive = pendingHref
-            ? isNavigatingToThis
-            : item.isActive;
+        {primaryItems.map(renderLink)}
 
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              prefetch
-              onClick={() => {
-                if (!item.isActive) {
-                  setPendingHref(item.href);
-                }
-              }}
-              className={cn(
-                "group flex items-center justify-between rounded-xl px-4 py-3 text-[15px] font-semibold transition-all duration-150 active:scale-[0.98]",
-                isVisuallyActive
-                  ? "bg-[#18181B] text-white shadow-md shadow-slate-900/15 hover:bg-[#0F766E] dark:bg-[#0F766E] dark:hover:bg-[#0D9488]"
-                  : "text-slate-700 hover:bg-[#CCFBF1] hover:text-[#0F766E] dark:text-slate-300 dark:hover:bg-[#134E4A]/50 dark:hover:text-white"
-              )}
-            >
-              <span className="flex items-center gap-3.5">
-                {isNavigatingToThis ? (
-                  <Loader2 className="h-5 w-5 shrink-0 animate-spin text-white" />
-                ) : (
-                  <Icon
-                    className={cn(
-                      "h-5 w-5 shrink-0 transition-colors",
-                      isVisuallyActive
-                        ? "text-white"
-                        : "text-slate-500 group-hover:text-[#0F766E] dark:text-slate-400 dark:group-hover:text-white"
-                    )}
-                  />
-                )}
-                <span>{item.label}</span>
-              </span>
-
-              {item.badge !== undefined ? (
-                <span
-                  className={cn(
-                    "tabular-nums inline-flex min-w-6 items-center justify-center rounded-full px-2 py-0.5 text-xs font-bold",
-                    isVisuallyActive
-                      ? "bg-white/20 text-white"
-                      : "bg-[#0F766E] text-white"
-                  )}
-                >
-                  {item.badge}
-                </span>
-              ) : null}
-            </Link>
-          );
-        })}
+        {!isAdmin && adminItems.length > 0 ? (
+          <div className="flex flex-row gap-1.5 lg:mt-2 lg:flex-col lg:gap-1.5 lg:border-t lg:border-slate-200/80 lg:pt-3 dark:lg:border-slate-800">
+            <span className="hidden px-4 pb-1 text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 lg:block">
+              {t.nav.adminSection}
+            </span>
+            {adminItems.map(renderLink)}
+          </div>
+        ) : null}
       </nav>
     </>
   );

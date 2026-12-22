@@ -38,31 +38,58 @@ export async function requireCurrentUser(): Promise<UserWithOrgContext> {
 }
 
 /**
+ * Kiểm tra xem đây có phải tài khoản Quản trị hệ thống (ADMIN) tách biệt khỏi chuỗi duyệt hay không.
+ */
+export function isSystemAdmin(
+  user: Pick<UserWithOrgContext, "role">
+): boolean {
+  return user.role.code === ROLE_CODES.ADMIN;
+}
+
+/**
  * Kiểm tra xem chức vụ của nhân sự có thẩm quyền phê duyệt đơn (TN, TP, PGĐ, GĐ) hay không.
+ * Tài khoản ADMIN (level = 0) tách biệt khỏi chuỗi phê duyệt nghiệp vụ.
  */
 export function canUserApproveRequests(
   user: Pick<UserWithOrgContext, "role">
 ): boolean {
-  return user.role.code !== ROLE_CODES.EMPLOYEE && user.role.level > 1;
+  return (
+    user.role.code !== ROLE_CODES.EMPLOYEE &&
+    user.role.code !== ROLE_CODES.ADMIN &&
+    user.role.level > 1
+  );
 }
 
 /**
- * Kiểm tra quyền xem trang Giám sát toàn công ty (chỉ dành cho Ban Giám đốc: PGĐ & GĐ).
+ * Kiểm tra quyền xem trang Giám sát toàn công ty (Quản trị hệ thống & Ban Giám đốc: ADMIN, PGĐ, GĐ).
  */
 export function canUserMonitorCompany(
   user: Pick<UserWithOrgContext, "role">
 ): boolean {
   return (
+    user.role.code === ROLE_CODES.ADMIN ||
     user.role.code === ROLE_CODES.VICE_DIRECTOR ||
     user.role.code === ROLE_CODES.DIRECTOR
   );
 }
 
 /**
- * Kiểm tra quyền quản trị Tổ chức, Nhân sự & Quy trình động (dành cho Ban Giám đốc: PGĐ & GĐ).
+ * Kiểm tra quyền quản trị Tổ chức, Nhân sự & Quy trình động (ADMIN, PGĐ, GĐ).
  */
 export function canUserManageOrganization(
   user: Pick<UserWithOrgContext, "role">
 ): boolean {
   return canUserMonitorCompany(user);
+}
+
+/**
+ * Trang mặc định sau khi đăng nhập tương ứng từng nhóm vai trò.
+ */
+export function getDefaultLandingRoute(
+  user: Pick<UserWithOrgContext, "role">
+): string {
+  if (isSystemAdmin(user)) {
+    return "/admin/organization";
+  }
+  return canUserApproveRequests(user) ? "/approvals" : "/requests";
 }

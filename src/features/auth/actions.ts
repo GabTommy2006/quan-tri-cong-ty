@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { verifyLoginCredentials } from "./server/credentials";
 import { getUserPreferences } from "@/lib/preferences";
-import { canUserApproveRequests } from "@/lib/session";
+import { getDefaultLandingRoute } from "@/lib/session";
 import {
   SESSION_COOKIE_NAME,
   SESSION_DURATION_SECONDS,
@@ -78,7 +78,7 @@ export async function loginAction(input: {
 
     revalidatePath("/", "layout");
 
-    const redirectTo = canUserApproveRequests(user) ? "/approvals" : "/requests";
+    const redirectTo = getDefaultLandingRoute(user);
 
     return {
       success: true,
