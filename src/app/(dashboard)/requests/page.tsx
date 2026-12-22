@@ -1,6 +1,7 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Plus } from "lucide-react";
-import { requireCurrentUser } from "@/lib/session";
+import { isSystemAdmin, requireCurrentUser } from "@/lib/session";
 import { getUserPreferences } from "@/lib/preferences";
 import { getMessages } from "@/lib/i18n";
 import { getMyLeaveRequests } from "@/features/leave-requests/server/queries";
@@ -11,6 +12,10 @@ export default async function MyRequestsPage() {
     requireCurrentUser(),
     getUserPreferences(),
   ]);
+
+  if (isSystemAdmin(currentUser)) {
+    redirect("/admin/organization");
+  }
   const requests = await getMyLeaveRequests(currentUser.id);
   const t = getMessages(lang);
 

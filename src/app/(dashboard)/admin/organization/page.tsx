@@ -30,6 +30,7 @@ export default async function OrganizationAdminPage() {
 
       <OrganizationAdminBoard
         currentUserId={currentUser.id}
+        currentUserRoleCode={currentUser.role.code}
         data={data}
         lang={lang}
       />

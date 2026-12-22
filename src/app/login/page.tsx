@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { canUserApproveRequests, getCurrentUser } from "@/lib/session";
+import { getCurrentUser, getDefaultLandingRoute } from "@/lib/session";
 import { getUserPreferences } from "@/lib/preferences";
 import { PreferencesToggle } from "@/components/layout/PreferencesToggle";
 import { LoginForm } from "@/features/auth/components/LoginForm";
@@ -13,7 +13,7 @@ export default async function LoginPage() {
   ]);
 
   if (currentUser) {
-    redirect(canUserApproveRequests(currentUser) ? "/approvals" : "/requests");
+    redirect(getDefaultLandingRoute(currentUser));
   }
 
   return (

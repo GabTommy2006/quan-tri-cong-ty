@@ -9,6 +9,13 @@ export const ROLE_CODES = {
   DIRECTOR: "GD",
 } as const;
 
+export const SYSTEM_ROLE_CODES = new Set<string>(Object.values(ROLE_CODES));
+
+export const TOP_PRIVILEGED_ROLE_CODES = new Set<string>([
+  ROLE_CODES.ADMIN,
+  ROLE_CODES.DIRECTOR,
+]);
+
 export type SystemRoleCode = (typeof ROLE_CODES)[keyof typeof ROLE_CODES];
 
 export type UserWithOrgContext = Prisma.UserGetPayload<{

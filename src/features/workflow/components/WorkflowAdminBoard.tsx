@@ -108,6 +108,15 @@ export function WorkflowAdminBoard({ data, lang }: WorkflowAdminBoardProps) {
     [data.roles]
   );
 
+  const hasNonIncreasingLevels = useMemo(() => {
+    for (let i = 1; i < steps.length; i++) {
+      const prevLevel = roleMap.get(steps[i - 1].approverRoleId)?.level ?? 0;
+      const currLevel = roleMap.get(steps[i].approverRoleId)?.level ?? 0;
+      if (currLevel < prevLevel) return true;
+    }
+    return false;
+  }, [steps, roleMap]);
+
   const roleOptions = useMemo(
     () =>
       data.roles.map((r) => ({
@@ -443,6 +452,14 @@ export function WorkflowAdminBoard({ data, lang }: WorkflowAdminBoardProps) {
             })}
           </div>
         </div>
+
+        {/* Cảnh báo nếu cấp bậc giữa các bước không tăng dần */}
+        {hasNonIncreasingLevels ? (
+          <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50/80 px-4 py-3 text-xs font-medium text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/35 dark:text-amber-200">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+            <span>{t.workflows.levelOrderWarning}</span>
+          </div>
+        ) : null}
 
         {/* Xem trước chuỗi luồng */}
         <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#E6E4DD] pt-5 dark:border-[#2A2926]">

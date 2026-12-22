@@ -39,6 +39,7 @@ export interface Messages {
     scopeSameDept: string;
     scopeCompanyWide: string;
     noActiveUsersWarning: string;
+    levelOrderWarning: string;
     flowPreview: string;
     publishButton: string;
     publishing: string;
@@ -75,6 +76,10 @@ export interface Messages {
       lock: string;
       unlock: string;
       selfTag: string;
+      resetPassword: string;
+      newPasswordPlaceholder: string;
+      confirmReset: string;
+      cancelReset: string;
     };
     departments: {
       addHeading: string;
@@ -95,8 +100,19 @@ export interface Messages {
       memberCount: string;
       createButton: string;
       saveButton: string;
+      systemTag: string;
     };
     saving: string;
+  };
+  password: {
+    openButton: string;
+    modalTitle: string;
+    currentLabel: string;
+    newLabel: string;
+    confirmLabel: string;
+    submitButton: string;
+    closeButton: string;
+    mismatchError: string;
   };
   monitor: {
     title: string;
@@ -244,6 +260,7 @@ const VI_MESSAGES: Messages = {
     scopeSameDept: "Cùng phòng ban",
     scopeCompanyWide: "Toàn công ty",
     noActiveUsersWarning: "Chưa có nhân sự đang hoạt động ở chức vụ này",
+    levelOrderWarning: "Lưu ý: Cấp bậc (Level) của các bước không tăng dần — tính năng duyệt vượt quyền có thể hoạt động khác dự kiến.",
     flowPreview: "Luồng dự kiến",
     publishButton: "Phát hành phiên bản",
     publishing: "Đang phát hành...",
@@ -280,6 +297,10 @@ const VI_MESSAGES: Messages = {
       lock: "Khóa",
       unlock: "Mở khóa",
       selfTag: "Bạn",
+      resetPassword: "Đặt lại MK",
+      newPasswordPlaceholder: "Nhập mật khẩu mới (tối thiểu 6 ký tự)...",
+      confirmReset: "Cập nhật MK",
+      cancelReset: "Hủy",
     },
     departments: {
       addHeading: "Thêm phòng ban mới",
@@ -300,8 +321,19 @@ const VI_MESSAGES: Messages = {
       memberCount: "nhân sự",
       createButton: "Tạo chức vụ",
       saveButton: "Lưu",
+      systemTag: "Hệ thống",
     },
     saving: "Đang lưu...",
+  },
+  password: {
+    openButton: "Đổi mật khẩu",
+    modalTitle: "Đổi mật khẩu tài khoản",
+    currentLabel: "Mật khẩu hiện tại",
+    newLabel: "Mật khẩu mới (tối thiểu 6 ký tự)",
+    confirmLabel: "Nhập lại mật khẩu mới",
+    submitButton: "Cập nhật mật khẩu",
+    closeButton: "Đóng",
+    mismatchError: "Mật khẩu nhập lại không khớp.",
   },
   monitor: {
     title: "Giám sát toàn công ty",
@@ -489,6 +521,7 @@ const EN_MESSAGES: Messages = {
     scopeSameDept: "Same department",
     scopeCompanyWide: "Company-wide",
     noActiveUsersWarning: "No active employees assigned to this role",
+    levelOrderWarning: "Note: Step hierarchy levels are not strictly increasing — override approval may behave unexpectedly.",
     flowPreview: "Preview flow",
     publishButton: "Publish version",
     publishing: "Publishing...",
@@ -525,6 +558,10 @@ const EN_MESSAGES: Messages = {
       lock: "Lock",
       unlock: "Unlock",
       selfTag: "You",
+      resetPassword: "Reset PW",
+      newPasswordPlaceholder: "New password (min 6 chars)...",
+      confirmReset: "Set password",
+      cancelReset: "Cancel",
     },
     departments: {
       addHeading: "Add new department",
@@ -545,8 +582,19 @@ const EN_MESSAGES: Messages = {
       memberCount: "members",
       createButton: "Create role",
       saveButton: "Save",
+      systemTag: "System",
     },
     saving: "Saving...",
+  },
+  password: {
+    openButton: "Change password",
+    modalTitle: "Change account password",
+    currentLabel: "Current password",
+    newLabel: "New password (min 6 characters)",
+    confirmLabel: "Confirm new password",
+    submitButton: "Update password",
+    closeButton: "Close",
+    mismatchError: "Passwords do not match.",
   },
   monitor: {
     title: "Company Monitor",
