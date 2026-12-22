@@ -37,9 +37,21 @@ export async function loginAction(input: {
   }
 
   try {
-    const user = await verifyLoginCredentials(parsed.data.email, parsed.data.password);
+    const verification = await verifyLoginCredentials(
+      parsed.data.email,
+      parsed.data.password
+    );
 
-    if (!user) {
+    if (verification.status === "LOCKED") {
+      return {
+        success: false,
+        error: isEn
+          ? `Too many failed sign-in attempts. Please wait about ${verification.retryAfterMinutes} minute(s) before trying again.`
+          : `Tài khoản tạm thời bị khóa đăng nhập do nhập sai nhiều lần. Vui lòng thử lại sau khoảng ${verification.retryAfterMinutes} phút.`,
+      };
+    }
+
+    if (verification.status !== "OK") {
       return {
         success: false,
         error: isEn
@@ -47,6 +59,8 @@ export async function loginAction(input: {
           : "Email hoặc mật khẩu không chính xác.",
       };
     }
+
+    const { user } = verification;
 
     const token = await signSessionToken({
       userId: user.id,
