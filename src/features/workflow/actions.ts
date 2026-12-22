@@ -1,12 +1,19 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireCurrentUser } from "@/lib/session";
+import { ApproverScope } from "@prisma/client";
+import { db } from "@/lib/db";
+import { canUserManageOrganization, requireCurrentUser } from "@/lib/session";
 import { getUserPreferences } from "@/lib/preferences";
 import type { ActionResult } from "@/lib/action-result";
-import { approveStepSchema, rejectStepSchema } from "./schemas";
+import {
+  activateWorkflowVersionSchema,
+  approveStepSchema,
+  publishWorkflowVersionSchema,
+  rejectStepSchema,
+} from "./schemas";
 import { approveRequestStep, rejectRequestStep } from "./server/engine";
-import { WorkflowError } from "./types";
+import { WORKFLOW_CODES, WorkflowError } from "./types";
 
 function localizeApprovalError(error: WorkflowError, isEn: boolean): string {
   if (!isEn) return error.message;
@@ -144,6 +151,246 @@ export async function rejectLeaveRequestAction(input: {
       error: isEn
         ? "A system error occurred while rejecting the request."
         : "Đã xảy ra lỗi hệ thống khi từ chối đơn.",
+    };
+  }
+}
+
+function revalidateWorkflowPaths() {
+  revalidatePath("/");
+  revalidatePath("/admin/workflows");
+  revalidatePath("/requests/new");
+  revalidatePath("/requests");
+  revalidatePath("/approvals");
+  revalidatePath("/monitor");
+}
+
+/**
+ * Phát hành phiên bản quy trình mới (v1 -> v2 -> v3...) trong 1 Transaction an toàn.
+ * Các đơn cũ đang chạy giữ nguyên snapshot bước cũ; đơn mới sẽ chạy theo phiên bản mới.
+ */
+export async function publishWorkflowVersionAction(input: {
+  name: string;
+  description?: string | null;
+  steps: Array<{
+    name: string;
+    approverRoleId: string;
+    scope: ApproverScope;
+  }>;
+}): Promise<ActionResult<{ id: string; version: number }>> {
+  const { lang } = await getUserPreferences();
+  const isEn = lang === "en";
+
+  const actor = await requireCurrentUser();
+  if (!canUserManageOrganization(actor)) {
+    return {
+      success: false,
+      error: isEn
+        ? "Only Directors and Deputy Directors can manage approval workflows."
+        : "Chỉ Giám đốc và Phó Giám đốc mới có quyền thiết kế quy trình phê duyệt.",
+    };
+  }
+
+  const parsed = publishWorkflowVersionSchema.safeParse({
+    code: WORKFLOW_CODES.LEAVE_REQUEST,
+    ...input,
+  });
+
+  if (!parsed.success) {
+    return {
+      success: false,
+      error: isEn
+        ? "Invalid workflow configuration. Ensure every step has a name and role."
+        : (parsed.error.issues[0]?.message ?? "Cấu hình quy trình không hợp lệ."),
+    };
+  }
+
+  const { code, name, description, steps } = parsed.data;
+
+  try {
+    const roleIds = Array.from(new Set(steps.map((s) => s.approverRoleId)));
+    const roles = await db.role.findMany({
+      where: { id: { in: roleIds } },
+      select: {
+        id: true,
+        name: true,
+        _count: {
+          select: {
+            users: {
+              where: { isActive: true },
+            },
+          },
+        },
+      },
+    });
+
+    if (roles.length !== roleIds.length) {
+      return {
+        success: false,
+        error: isEn
+          ? "One or more selected roles no longer exist."
+          : "Một hoặc nhiều chức vụ được chọn không tồn tại trong hệ thống.",
+      };
+    }
+
+    const finalStep = steps[steps.length - 1];
+    const finalRole = roles.find((r) => r.id === finalStep.approverRoleId);
+    if (!finalRole || finalRole._count.users === 0) {
+      return {
+        success: false,
+        error: isEn
+          ? "The final approval step must have at least one active employee assigned to that role."
+          : `Bước phê duyệt cuối cùng (${finalRole?.name ?? ""}) hiện chưa có nhân sự nào đang hoạt động.`,
+      };
+    }
+
+    const created = await db.$transaction(async (tx) => {
+      // Khóa toàn bộ các phiên bản của mã quy trình này để cấp số version mới không bị đụng độ
+      await tx.$queryRaw`
+        SELECT id FROM "Workflow" WHERE code = ${code} FOR UPDATE
+      `;
+
+      const latest = await tx.workflow.findFirst({
+        where: { code },
+        orderBy: { version: "desc" },
+        select: { version: true },
+      });
+
+      const nextVersion = (latest?.version ?? 0) + 1;
+
+      await tx.workflow.updateMany({
+        where: { code, isActive: true },
+        data: { isActive: false },
+      });
+
+      return tx.workflow.create({
+        data: {
+          code,
+          name,
+          description: description || null,
+          version: nextVersion,
+          isActive: true,
+          steps: {
+            create: steps.map((step, index) => ({
+              stepOrder: index + 1,
+              name: step.name,
+              approverRoleId: step.approverRoleId,
+              scope: step.scope,
+            })),
+          },
+        },
+        select: {
+          id: true,
+          version: true,
+        },
+      });
+    });
+
+    revalidateWorkflowPaths();
+
+    return {
+      success: true,
+      message: isEn
+        ? `Published and activated workflow v${created.version}. New leave requests will follow this version.`
+        : `Đã phát hành và kích hoạt quy trình phiên bản v${created.version}. Đơn nộp mới sẽ áp dụng luồng này ngay lập tức.`,
+      data: created,
+    };
+  } catch (error) {
+    console.error("Lỗi phát hành phiên bản quy trình:", error);
+    return {
+      success: false,
+      error: isEn
+        ? "Could not publish the new workflow version."
+        : "Không thể phát hành phiên bản quy trình mới. Vui lòng thử lại.",
+    };
+  }
+}
+
+/**
+ * Kích hoạt lại một phiên bản quy trình đã có (Rollback / Switch active version).
+ */
+export async function activateWorkflowVersionAction(input: {
+  workflowId: string;
+}): Promise<ActionResult<{ id: string; version: number }>> {
+  const { lang } = await getUserPreferences();
+  const isEn = lang === "en";
+
+  const actor = await requireCurrentUser();
+  if (!canUserManageOrganization(actor)) {
+    return {
+      success: false,
+      error: isEn
+        ? "Only Directors and Deputy Directors can switch workflow versions."
+        : "Chỉ Giám đốc và Phó Giám đốc mới có quyền chuyển phiên bản quy trình.",
+    };
+  }
+
+  const parsed = activateWorkflowVersionSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      success: false,
+      error: isEn
+        ? "Invalid workflow version."
+        : (parsed.error.issues[0]?.message ?? "Mã phiên bản không hợp lệ."),
+    };
+  }
+
+  try {
+    const target = await db.workflow.findUnique({
+      where: { id: parsed.data.workflowId },
+      select: { id: true, code: true, version: true, isActive: true },
+    });
+
+    if (!target) {
+      return {
+        success: false,
+        error: isEn
+          ? "Workflow version not found."
+          : "Không tìm thấy phiên bản quy trình.",
+      };
+    }
+
+    if (target.isActive) {
+      return {
+        success: true,
+        message: isEn
+          ? `Workflow v${target.version} is already active.`
+          : `Phiên bản v${target.version} hiện đang được kích hoạt.`,
+        data: { id: target.id, version: target.version },
+      };
+    }
+
+    await db.$transaction(async (tx) => {
+      await tx.$queryRaw`
+        SELECT id FROM "Workflow" WHERE code = ${target.code} FOR UPDATE
+      `;
+
+      await tx.workflow.updateMany({
+        where: { code: target.code, isActive: true },
+        data: { isActive: false },
+      });
+
+      await tx.workflow.update({
+        where: { id: target.id },
+        data: { isActive: true },
+      });
+    });
+
+    revalidateWorkflowPaths();
+
+    return {
+      success: true,
+      message: isEn
+        ? `Switched active workflow to v${target.version}.`
+        : `Đã kích hoạt lại quy trình phiên bản v${target.version}.`,
+      data: { id: target.id, version: target.version },
+    };
+  } catch (error) {
+    console.error("Lỗi kích hoạt phiên bản quy trình:", error);
+    return {
+      success: false,
+      error: isEn
+        ? "Could not switch workflow version."
+        : "Không thể chuyển đổi phiên bản quy trình.",
     };
   }
 }

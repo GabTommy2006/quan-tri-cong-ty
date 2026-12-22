@@ -7,6 +7,7 @@ import {
   Building2,
   CheckCircle2,
   FileText,
+  GitBranch,
   Loader2,
   PlusCircle,
   Users,
@@ -66,6 +67,12 @@ export function DashboardNav({
             label: t.nav.organization,
             icon: Users,
             isActive: pathname.startsWith("/admin/organization"),
+          },
+          {
+            href: "/admin/workflows",
+            label: t.nav.workflows,
+            icon: GitBranch,
+            isActive: pathname.startsWith("/admin/workflows"),
           },
         ]
       : []),
