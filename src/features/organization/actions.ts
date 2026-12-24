@@ -3,16 +3,23 @@
 import { revalidatePath } from "next/cache";
 import bcrypt from "bcryptjs";
 import {
+  AdminChangeType,
   ApprovalStepStatus,
   ApproverScope,
   Prisma,
   RequestStatus,
 } from "@prisma/client";
 import { db } from "@/lib/db";
-import { canUserManageOrganization, requireCurrentUser } from "@/lib/session";
+import {
+  canUserManageOrganization,
+  isSystemAdmin,
+  requireCurrentUser,
+} from "@/lib/session";
 import { getUserPreferences } from "@/lib/preferences";
 import type { ActionResult } from "@/lib/action-result";
 import {
+  BOD_DEPARTMENT_CODE,
+  LOCKED_ROLE_CODES,
   ROLE_CODES,
   SYSTEM_ROLE_CODES,
   TOP_PRIVILEGED_ROLE_CODES,
@@ -30,10 +37,36 @@ import {
 
 function revalidateOrgPaths() {
   revalidatePath("/", "layout");
+  revalidatePath("/admin/approvals");
   revalidatePath("/admin/organization");
   revalidatePath("/approvals");
   revalidatePath("/monitor");
   revalidatePath("/requests");
+}
+
+async function submitAdminChangeRequest(params: {
+  requesterId: string;
+  changeType: AdminChangeType;
+  summary: string;
+  payload: Prisma.InputJsonValue;
+  isEn: boolean;
+}): Promise<ActionResult> {
+  await db.adminChangeRequest.create({
+    data: {
+      requesterId: params.requesterId,
+      changeType: params.changeType,
+      summary: params.summary,
+      payload: params.payload,
+    },
+  });
+
+  revalidateOrgPaths();
+  return {
+    success: true,
+    message: params.isEn
+      ? "Change request submitted. Waiting for System Admin approval."
+      : "Đã gửi đề xuất thay đổi. Vui lòng chờ Quản trị hệ thống (ADMIN) phê duyệt.",
+  };
 }
 
 async function assertAdminContext() {
@@ -183,6 +216,20 @@ export async function createDepartmentAction(input: {
       }
     }
 
+    if (!isSystemAdmin(auth.actor)) {
+      return submitAdminChangeRequest({
+        requesterId: auth.actor.id,
+        changeType: AdminChangeType.CREATE_DEPARTMENT,
+        summary: `Tạo phòng ban mới: ${parsed.data.name} (${parsed.data.code})`,
+        payload: {
+          code: parsed.data.code,
+          name: parsed.data.name,
+          parentId,
+        },
+        isEn: auth.isEn,
+      });
+    }
+
     await db.department.create({
       data: {
         code: parsed.data.code,
@@ -246,6 +293,31 @@ export async function updateDepartmentAction(input: {
   }
 
   try {
+    const existingDept = await db.department.findUnique({
+      where: { id: parsed.data.id },
+      select: { id: true, code: true },
+    });
+    if (!existingDept) {
+      return {
+        success: false,
+        error: auth.isEn
+          ? "Department not found."
+          : "Không tìm thấy phòng ban cần cập nhật.",
+      };
+    }
+
+    if (
+      existingDept.code === BOD_DEPARTMENT_CODE &&
+      !isSystemAdmin(auth.actor)
+    ) {
+      return {
+        success: false,
+        error: auth.isEn
+          ? "Only System Admin can modify the Board of Directors department (BOD)."
+          : "Chỉ duy nhất Quản trị hệ thống (ADMIN) mới có quyền chỉnh sửa phòng Ban Giám đốc (BOD).",
+      };
+    }
+
     // Chặn vòng lặp trong cây phòng ban (parent không được là con/cháu của chính phòng đang sửa)
     if (parentId) {
       let cursorId: string | null = parentId;
@@ -275,6 +347,20 @@ export async function updateDepartmentAction(input: {
         }
         cursorId = ancestor.parentId;
       }
+    }
+
+    if (!isSystemAdmin(auth.actor)) {
+      return submitAdminChangeRequest({
+        requesterId: auth.actor.id,
+        changeType: AdminChangeType.UPDATE_DEPARTMENT,
+        summary: `Cập nhật phòng ban: ${parsed.data.name}`,
+        payload: {
+          id: parsed.data.id,
+          name: parsed.data.name,
+          parentId,
+        },
+        isEn: auth.isEn,
+      });
     }
 
     await db.department.update({
@@ -327,6 +413,21 @@ export async function createRoleAction(input: {
   }
 
   try {
+    if (!isSystemAdmin(auth.actor)) {
+      return submitAdminChangeRequest({
+        requesterId: auth.actor.id,
+        changeType: AdminChangeType.CREATE_ROLE,
+        summary: `Tạo chức vụ mới: ${parsed.data.name} (${parsed.data.code} · L${parsed.data.level})`,
+        payload: {
+          code: parsed.data.code,
+          name: parsed.data.name,
+          level: parsed.data.level,
+          description: parsed.data.description || null,
+        },
+        isEn: auth.isEn,
+      });
+    }
+
     await db.role.create({
       data: {
         code: parsed.data.code,
@@ -396,6 +497,27 @@ export async function updateRoleAction(input: {
       };
     }
 
+    if (existingRole.code === ROLE_CODES.ADMIN) {
+      return {
+        success: false,
+        error: auth.isEn
+          ? "The System Admin role is permanently locked and cannot be modified."
+          : "Chức vụ Quản trị hệ thống (ADMIN) được khóa cố định, không thể sửa đổi.",
+      };
+    }
+
+    if (
+      LOCKED_ROLE_CODES.has(existingRole.code) &&
+      !isSystemAdmin(auth.actor)
+    ) {
+      return {
+        success: false,
+        error: auth.isEn
+          ? "Only System Admin can modify Board of Directors roles (PGD, GD)."
+          : "Chỉ duy nhất Quản trị hệ thống (ADMIN) mới có quyền chỉnh sửa chức vụ Ban Giám đốc (PGĐ, GĐ).",
+      };
+    }
+
     const isSystemRole = SYSTEM_ROLE_CODES.has(existingRole.code);
     if (!isSystemRole && parsed.data.level < 1) {
       return {
@@ -406,12 +528,29 @@ export async function updateRoleAction(input: {
       };
     }
 
+    const effectiveLevel = isSystemRole ? existingRole.level : parsed.data.level;
+
+    if (!isSystemAdmin(auth.actor)) {
+      return submitAdminChangeRequest({
+        requesterId: auth.actor.id,
+        changeType: AdminChangeType.UPDATE_ROLE,
+        summary: `Cập nhật chức vụ ${existingRole.code}: ${parsed.data.name} (L${effectiveLevel})`,
+        payload: {
+          id: parsed.data.id,
+          name: parsed.data.name,
+          level: effectiveLevel,
+          description: parsed.data.description || null,
+        },
+        isEn: auth.isEn,
+      });
+    }
+
     await db.role.update({
       where: { id: parsed.data.id },
       data: {
         name: parsed.data.name,
         // Khóa cố định level của các chức vụ hệ thống để không làm lệch logic duyệt & vượt quyền
-        level: isSystemRole ? existingRole.level : parsed.data.level,
+        level: effectiveLevel,
         description: parsed.data.description || null,
       },
     });
@@ -445,6 +584,11 @@ export async function createUserAction(input: {
   password: string;
   departmentId: string;
   roleId: string;
+  gender?: string | null;
+  dateOfBirth?: string | null;
+  placeOfBirth?: string | null;
+  hometown?: string | null;
+  residenceAddress?: string | null;
 }): Promise<ActionResult> {
   const auth = await assertAdminContext();
   if (!auth.ok) return { success: false, error: auth.error };
@@ -463,7 +607,7 @@ export async function createUserAction(input: {
     const [dept, role] = await Promise.all([
       db.department.findUnique({
         where: { id: parsed.data.departmentId },
-        select: { id: true },
+        select: { id: true, code: true },
       }),
       db.role.findUnique({
         where: { id: parsed.data.roleId },
@@ -481,18 +625,46 @@ export async function createUserAction(input: {
     }
 
     if (
-      !isTopPrivilegedRole(auth.actor.role.code) &&
-      isTopPrivilegedRole(role.code)
+      !isSystemAdmin(auth.actor) &&
+      (isTopPrivilegedRole(role.code) || dept.code === BOD_DEPARTMENT_CODE)
     ) {
       return {
         success: false,
         error: auth.isEn
-          ? "Only System Admins or Directors can assign Admin or Director roles."
-          : "Chỉ Quản trị hệ thống hoặc Giám đốc mới có quyền gán chức vụ Admin / Giám đốc.",
+          ? "Only System Admin can assign Board of Directors department (BOD) or Admin/PGD/GD roles."
+          : "Chỉ duy nhất Quản trị hệ thống (ADMIN) mới có quyền gán phòng Ban Giám đốc (BOD) hoặc chức vụ Admin / PGĐ / GĐ.",
       };
     }
 
     const passwordHash = await bcrypt.hash(parsed.data.password, 10);
+    const gender = parsed.data.gender || null;
+    const dobIso = parsed.data.dateOfBirth || null;
+    const dobDate = dobIso ? new Date(`${dobIso}T00:00:00.000Z`) : null;
+    const placeOfBirth = parsed.data.placeOfBirth || null;
+    const hometown = parsed.data.hometown || null;
+    const residenceAddress = parsed.data.residenceAddress || null;
+
+    if (!isSystemAdmin(auth.actor)) {
+      return submitAdminChangeRequest({
+        requesterId: auth.actor.id,
+        changeType: AdminChangeType.CREATE_USER,
+        summary: `Tạo nhân sự mới: ${parsed.data.name} (${parsed.data.employeeCode} · ${role.code})`,
+        payload: {
+          employeeCode: parsed.data.employeeCode,
+          name: parsed.data.name,
+          email: parsed.data.email,
+          passwordHash,
+          departmentId: parsed.data.departmentId,
+          roleId: parsed.data.roleId,
+          gender,
+          dateOfBirth: dobIso,
+          placeOfBirth,
+          hometown,
+          residenceAddress,
+        },
+        isEn: auth.isEn,
+      });
+    }
 
     await db.user.create({
       data: {
@@ -502,6 +674,11 @@ export async function createUserAction(input: {
         passwordHash,
         departmentId: parsed.data.departmentId,
         roleId: parsed.data.roleId,
+        gender,
+        dateOfBirth: dobDate,
+        placeOfBirth,
+        hometown,
+        residenceAddress,
         isActive: true,
       },
     });
@@ -537,6 +714,11 @@ export async function updateUserAssignmentAction(input: {
   name: string;
   departmentId: string;
   roleId: string;
+  gender?: string | null;
+  dateOfBirth?: string | null;
+  placeOfBirth?: string | null;
+  hometown?: string | null;
+  residenceAddress?: string | null;
 }): Promise<ActionResult> {
   const auth = await assertAdminContext();
   if (!auth.ok) return { success: false, error: auth.error };
@@ -565,7 +747,7 @@ export async function updateUserAssignmentAction(input: {
       }),
       db.department.findUnique({
         where: { id: parsed.data.departmentId },
-        select: { id: true },
+        select: { id: true, code: true },
       }),
       db.role.findUnique({
         where: { id: parsed.data.roleId },
@@ -583,15 +765,28 @@ export async function updateUserAssignmentAction(input: {
     }
 
     if (
-      !isTopPrivilegedRole(auth.actor.role.code) &&
-      (isTopPrivilegedRole(existingUser.role.code) ||
-        isTopPrivilegedRole(targetRole.code))
+      existingUser.role.code === ROLE_CODES.ADMIN &&
+      existingUser.roleId !== parsed.data.roleId
     ) {
       return {
         success: false,
         error: auth.isEn
-          ? "Only System Admins or Directors can modify Admin or Director accounts."
-          : "Chỉ Quản trị hệ thống hoặc Giám đốc mới có quyền chỉnh sửa hoặc gán chức vụ Admin / Giám đốc.",
+          ? "The System Admin account role is locked and cannot be changed."
+          : "Chức vụ của tài khoản Quản trị hệ thống (ADMIN) được khóa cố định, không thể thay đổi.",
+      };
+    }
+
+    if (
+      !isSystemAdmin(auth.actor) &&
+      (isTopPrivilegedRole(existingUser.role.code) ||
+        isTopPrivilegedRole(targetRole.code) ||
+        dept.code === BOD_DEPARTMENT_CODE)
+    ) {
+      return {
+        success: false,
+        error: auth.isEn
+          ? "Only System Admin can modify Admin/BOD accounts or move users into the BOD department."
+          : "Chỉ duy nhất Quản trị hệ thống (ADMIN) mới có quyền chỉnh sửa tài khoản Admin / Ban Giám đốc hoặc chuyển nhân sự sang phòng Ban Giám đốc (BOD).",
       };
     }
 
@@ -626,12 +821,44 @@ export async function updateUserAssignmentAction(input: {
       }
     }
 
+    const gender = parsed.data.gender || null;
+    const dobIso = parsed.data.dateOfBirth || null;
+    const dobDate = dobIso ? new Date(`${dobIso}T00:00:00.000Z`) : null;
+    const placeOfBirth = parsed.data.placeOfBirth || null;
+    const hometown = parsed.data.hometown || null;
+    const residenceAddress = parsed.data.residenceAddress || null;
+
+    if (!isSystemAdmin(auth.actor)) {
+      return submitAdminChangeRequest({
+        requesterId: auth.actor.id,
+        changeType: AdminChangeType.UPDATE_USER_ASSIGNMENT,
+        summary: `Cập nhật hồ sơ nhân sự: ${parsed.data.name} (${targetRole.code})`,
+        payload: {
+          userId: parsed.data.userId,
+          name: parsed.data.name,
+          departmentId: parsed.data.departmentId,
+          roleId: parsed.data.roleId,
+          gender,
+          dateOfBirth: dobIso,
+          placeOfBirth,
+          hometown,
+          residenceAddress,
+        },
+        isEn: auth.isEn,
+      });
+    }
+
     await db.user.update({
       where: { id: parsed.data.userId },
       data: {
         name: parsed.data.name,
         departmentId: parsed.data.departmentId,
         roleId: parsed.data.roleId,
+        gender,
+        dateOfBirth: dobDate,
+        placeOfBirth,
+        hometown,
+        residenceAddress,
       },
     });
 
@@ -696,15 +923,24 @@ export async function toggleUserActiveAction(input: {
       };
     }
 
+    if (existingUser.role.code === ROLE_CODES.ADMIN && !parsed.data.isActive) {
+      return {
+        success: false,
+        error: auth.isEn
+          ? "The System Admin account cannot be locked."
+          : "Không thể khóa tài khoản Quản trị hệ thống (ADMIN).",
+      };
+    }
+
     if (
-      !isTopPrivilegedRole(auth.actor.role.code) &&
+      !isSystemAdmin(auth.actor) &&
       isTopPrivilegedRole(existingUser.role.code)
     ) {
       return {
         success: false,
         error: auth.isEn
-          ? "Only System Admins or Directors can lock or unlock Admin/Director accounts."
-          : "Chỉ Quản trị hệ thống hoặc Giám đốc mới có quyền khóa/mở khóa tài khoản Admin hoặc Giám đốc.",
+          ? "Only System Admin can lock or unlock Board of Directors accounts."
+          : "Chỉ duy nhất Quản trị hệ thống (ADMIN) mới có quyền khóa/mở khóa tài khoản Ban Giám đốc (PGĐ, GĐ).",
       };
     }
 
@@ -718,6 +954,29 @@ export async function toggleUserActiveAction(input: {
             : `Không thể khóa tài khoản vì nhân sự này đang là người duyệt chốt cuối duy nhất của ${strandedCount} đơn đang chờ duyệt.`,
         };
       }
+    }
+
+    if (!isSystemAdmin(auth.actor)) {
+      const targetNameRecord = await db.user.findUnique({
+        where: { id: parsed.data.userId },
+        select: { name: true, employeeCode: true },
+      });
+      const label = targetNameRecord
+        ? `${targetNameRecord.name} (${targetNameRecord.employeeCode})`
+        : parsed.data.userId;
+
+      return submitAdminChangeRequest({
+        requesterId: auth.actor.id,
+        changeType: AdminChangeType.TOGGLE_USER_ACTIVE,
+        summary: parsed.data.isActive
+          ? `Mở khóa tài khoản: ${label}`
+          : `Khóa tài khoản: ${label}`,
+        payload: {
+          userId: parsed.data.userId,
+          isActive: parsed.data.isActive,
+        },
+        isEn: auth.isEn,
+      });
     }
 
     const updated = await db.$transaction(async (tx) => {
@@ -793,18 +1052,31 @@ export async function resetUserPasswordAction(input: {
     }
 
     if (
-      !isTopPrivilegedRole(auth.actor.role.code) &&
+      !isSystemAdmin(auth.actor) &&
       isTopPrivilegedRole(targetUser.role.code)
     ) {
       return {
         success: false,
         error: auth.isEn
-          ? "Only System Admins or Directors can reset passwords for Admin/Director accounts."
-          : "Chỉ Quản trị hệ thống hoặc Giám đốc mới có quyền đặt lại mật khẩu cho tài khoản Admin / Giám đốc.",
+          ? "Only System Admin can reset passwords for Admin or Board of Directors accounts."
+          : "Chỉ duy nhất Quản trị hệ thống (ADMIN) mới có quyền đặt lại mật khẩu cho tài khoản Admin / Ban Giám đốc.",
       };
     }
 
     const passwordHash = await bcrypt.hash(parsed.data.newPassword, 10);
+
+    if (!isSystemAdmin(auth.actor)) {
+      return submitAdminChangeRequest({
+        requesterId: auth.actor.id,
+        changeType: AdminChangeType.RESET_USER_PASSWORD,
+        summary: `Đặt lại mật khẩu tài khoản: ${targetUser.name}`,
+        payload: {
+          userId: targetUser.id,
+          passwordHash,
+        },
+        isEn: auth.isEn,
+      });
+    }
 
     await db.$transaction([
       db.user.update({

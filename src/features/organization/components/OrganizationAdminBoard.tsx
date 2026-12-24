@@ -6,17 +6,22 @@ import {
   AlertCircle,
   Briefcase,
   Building2,
+  Calendar,
   CheckCircle2,
-  KeyRound,
+  ChevronRight,
+  Info,
   Loader2,
   Lock,
+  MapPin,
   Plus,
   Save,
-  Unlock,
+  ShieldCheck,
+  UserRound,
   Users,
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { formatDateVi } from "@/lib/format";
 import { CustomSelect } from "@/components/ui/CustomSelect";
 import {
   getMessages,
@@ -27,19 +32,18 @@ import {
 import {
   createDepartmentAction,
   createRoleAction,
-  createUserAction,
-  resetUserPasswordAction,
-  toggleUserActiveAction,
   updateDepartmentAction,
   updateRoleAction,
-  updateUserAssignmentAction,
 } from "../actions";
 import {
+  BOD_DEPARTMENT_CODE,
+  LOCKED_ROLE_CODES,
   ROLE_CODES,
   SYSTEM_ROLE_CODES,
   TOP_PRIVILEGED_ROLE_CODES,
 } from "../types";
 import type { OrganizationAdminData } from "../server/queries";
+import { CreateUserModal, UserProfileModal } from "./UserProfileModal";
 
 interface OrganizationAdminBoardProps {
   currentUserId: string;
@@ -64,31 +68,38 @@ export function OrganizationAdminBoard({
 }: OrganizationAdminBoardProps) {
   const router = useRouter();
   const t = getMessages(lang);
-  const canManageTopPrivileged = TOP_PRIVILEGED_ROLE_CODES.has(
-    currentUserRoleCode
-  );
-  const assignableRoles = canManageTopPrivileged
+  const isSystemAdminActor = currentUserRoleCode === ROLE_CODES.ADMIN;
+  const assignableRoles = isSystemAdminActor
     ? data.roles
     : data.roles.filter((r) => !TOP_PRIVILEGED_ROLE_CODES.has(r.code));
+  const assignableDepartments = isSystemAdminActor
+    ? data.departments
+    : data.departments.filter((d) => d.code !== BOD_DEPARTMENT_CODE);
   const defaultNewRole =
     assignableRoles.find((r) => r.code === ROLE_CODES.EMPLOYEE) ??
     assignableRoles.find((r) => r.code !== ROLE_CODES.ADMIN) ??
     assignableRoles[0];
+  const defaultNewDept = assignableDepartments[0] ?? data.departments[0];
+
+  const coreUsers = data.users.filter((u) => LOCKED_ROLE_CODES.has(u.role.code));
+  const regularUsers = data.users.filter(
+    (u) => !LOCKED_ROLE_CODES.has(u.role.code)
+  );
+  const coreRoles = data.roles.filter((r) => LOCKED_ROLE_CODES.has(r.code));
+  const regularRoles = data.roles.filter((r) => !LOCKED_ROLE_CODES.has(r.code));
 
   const [activeTab, setActiveTab] = useState<AdminTab>("USERS");
+  const [isCreateUserOpen, setIsCreateUserOpen] = useState(false);
+  const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{
     type: "success" | "error";
     text: string;
   } | null>(null);
   const [isPending, startTransition] = useTransition();
 
-  // Form tạo Nhân sự mới
-  const [newEmpCode, setNewEmpCode] = useState("");
-  const [newEmpName, setNewEmpName] = useState("");
-  const [newEmpEmail, setNewEmpEmail] = useState("");
-  const [newEmpPassword, setNewEmpPassword] = useState("123456");
-  const [newEmpDeptId, setNewEmpDeptId] = useState(data.departments[0]?.id ?? "");
-  const [newEmpRoleId, setNewEmpRoleId] = useState(defaultNewRole?.id ?? "");
+  const selectedUser = selectedUserId
+    ? (data.users.find((u) => u.id === selectedUserId) ?? null)
+    : null;
 
   // Form tạo Phòng ban mới
   const [newDeptCode, setNewDeptCode] = useState("");
@@ -108,28 +119,6 @@ export function OrganizationAdminBoard({
     } else {
       setFeedback({ type: "error", text: result.error ?? "Error" });
     }
-  }
-
-  function handleCreateUser(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    setFeedback(null);
-    startTransition(async () => {
-      const res = await createUserAction({
-        employeeCode: newEmpCode,
-        name: newEmpName,
-        email: newEmpEmail,
-        password: newEmpPassword,
-        departmentId: newEmpDeptId,
-        roleId: newEmpRoleId,
-      });
-      showResult(res);
-      if (res.success) {
-        setNewEmpCode("");
-        setNewEmpName("");
-        setNewEmpEmail("");
-        setNewEmpPassword("123456");
-      }
-    });
   }
 
   function handleCreateDepartment(e: React.FormEvent<HTMLFormElement>) {
@@ -171,10 +160,17 @@ export function OrganizationAdminBoard({
   }
 
   const inputClass =
-    "w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 transition-colors hover:border-slate-400 focus:border-[#0F766E] disabled:opacity-60 dark:border-slate-700 dark:bg-[#111110] dark:text-white dark:placeholder:text-slate-500";
+    "w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 transition-colors hover:border-slate-400 focus:border-brand disabled:opacity-60 dark:border-slate-700 dark:bg-surface-darkCanvas dark:text-white dark:placeholder:text-slate-500";
 
   return (
     <div className="space-y-6">
+      {!isSystemAdminActor ? (
+        <div className="flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50/85 px-5 py-3.5 text-sm font-medium text-amber-950 dark:border-amber-900/60 dark:bg-amber-950/35 dark:text-amber-200">
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+          <span>{t.adminApprovals.proposalModeBanner}</span>
+        </div>
+      ) : null}
+
       {/* Banner thông báo kết quả */}
       {feedback ? (
         <div
@@ -239,8 +235,8 @@ export function OrganizationAdminBoard({
               className={cn(
                 "inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-all duration-150",
                 isSelected
-                  ? "bg-[#18181B] text-white shadow-sm hover:bg-[#0F766E] dark:bg-[#0F766E] dark:hover:bg-[#0D9488]"
-                  : "bg-white/85 text-slate-700 hover:bg-[#CCFBF1] hover:text-[#0F766E] dark:bg-[#191918] dark:text-slate-300 dark:hover:bg-[#134E4A]/50 dark:hover:text-white"
+                  ? "bg-surface-ink text-white shadow-sm hover:bg-brand dark:bg-brand dark:hover:bg-brand-hover"
+                  : "bg-white/85 text-slate-700 hover:bg-brand-tint hover:text-brand dark:bg-surface-darkCard dark:text-slate-300 dark:hover:bg-brand-deep/50 dark:hover:text-white"
               )}
             >
               <Icon className="h-4 w-4" />
@@ -260,145 +256,95 @@ export function OrganizationAdminBoard({
         })}
       </div>
 
-      {/* TAB 1: QUẢN LÝ NHÂN SỰ */}
+      {/* TAB 1: QUẢN LÝ NHÂN SỰ (DANH SÁCH GỌN + POPUP MODAL HỒ SƠ) */}
       {activeTab === "USERS" ? (
         <div className="space-y-6">
-          <form
-            onSubmit={handleCreateUser}
-            className="surface-card space-y-5 p-6 sm:p-7"
-          >
-            <h2 className="text-base font-bold text-slate-950 dark:text-white">
-              {t.organization.users.addHeading}
-            </h2>
-
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400">
-                  {t.organization.users.employeeCode}
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={newEmpCode}
-                  disabled={isPending}
-                  onChange={(e) => setNewEmpCode(e.target.value)}
-                  placeholder="NV003"
-                  className={inputClass}
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400">
-                  {t.organization.users.fullName}
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={newEmpName}
-                  disabled={isPending}
-                  onChange={(e) => setNewEmpName(e.target.value)}
-                  placeholder="Nguyễn Minh Khôi"
-                  className={inputClass}
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400">
-                  {t.organization.users.email}
-                </label>
-                <input
-                  type="email"
-                  required
-                  value={newEmpEmail}
-                  disabled={isPending}
-                  onChange={(e) => setNewEmpEmail(e.target.value)}
-                  placeholder="khoi.nm@congty.local"
-                  className={inputClass}
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400">
-                  {t.organization.users.password}
-                </label>
-                <input
-                  type="password"
-                  required
-                  minLength={6}
-                  value={newEmpPassword}
-                  disabled={isPending}
-                  onChange={(e) => setNewEmpPassword(e.target.value)}
-                  className={inputClass}
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400">
-                  {t.organization.users.department}
-                </label>
-                <CustomSelect
-                  value={newEmpDeptId}
-                  disabled={isPending}
-                  ariaLabel={t.organization.users.department}
-                  onChange={setNewEmpDeptId}
-                  options={data.departments.map((d) => ({
-                    value: d.id,
-                    label: translateDepartmentName(d.code, d.name, lang),
-                    badge: d.code,
-                  }))}
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400">
-                  {t.organization.users.role}
-                </label>
-                <CustomSelect
-                  value={newEmpRoleId}
-                  disabled={isPending}
-                  ariaLabel={t.organization.users.role}
-                  onChange={setNewEmpRoleId}
-                  options={assignableRoles.map((r) => ({
-                    value: r.id,
-                    label: translateRoleName(r.code, r.name, lang),
-                    badge: `${r.code} · L${r.level}`,
-                  }))}
-                />
-              </div>
-            </div>
-
-            <div className="flex justify-end">
-              <button
-                type="submit"
-                disabled={isPending}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#18181B] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#0F766E] disabled:opacity-60 dark:bg-[#0F766E] dark:hover:bg-[#0D9488]"
-              >
-                {isPending ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Plus className="h-4 w-4" />
-                )}
-                <span>{t.organization.users.createButton}</span>
-              </button>
-            </div>
-          </form>
-
-          <div className="space-y-3.5">
-            {data.users.map((user) => (
-              <UserRowCard
-                key={`${user.id}-${user.name}-${user.departmentId}-${user.roleId}-${user.isActive}`}
-                user={user}
-                isSelf={user.id === currentUserId}
-                canManageTopPrivileged={canManageTopPrivileged}
-                departments={data.departments}
-                roles={data.roles}
-                assignableRoles={assignableRoles}
-                lang={lang}
-                inputClass={inputClass}
-                onResult={showResult}
-              />
-            ))}
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={() => setIsCreateUserOpen(true)}
+              className="inline-flex items-center gap-2 rounded-xl bg-surface-ink px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand dark:bg-brand dark:hover:bg-brand-hover"
+            >
+              <Plus className="h-4 w-4" />
+              <span>{t.organization.users.addHeading}</span>
+            </button>
           </div>
+
+          {/* Nhóm 1: Quản trị & Lãnh đạo cấp cao (Cố định vai trò) */}
+          {coreUsers.length > 0 ? (
+            <div className="space-y-3">
+              <div className="flex items-center gap-2 px-1">
+                <ShieldCheck className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+                <h3 className="text-xs font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300">
+                  {t.organization.users.coreGroupHeading} ({coreUsers.length})
+                </h3>
+              </div>
+              <div className="grid gap-3.5 md:grid-cols-2">
+                {coreUsers.map((user) => (
+                  <UserSummaryRow
+                    key={user.id}
+                    user={user}
+                    isSelf={user.id === currentUserId}
+                    isSystemAdminActor={isSystemAdminActor}
+                    lang={lang}
+                    onOpen={() => setSelectedUserId(user.id)}
+                  />
+                ))}
+              </div>
+            </div>
+          ) : null}
+
+          {/* Nhóm 2: Nhân sự & Quản lý cấp phòng ban */}
+          {regularUsers.length > 0 ? (
+            <div className="space-y-3">
+              <div className="flex items-center gap-2 px-1 pt-2">
+                <Users className="h-4 w-4 text-brand dark:text-teal-400" />
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  {t.organization.users.regularGroupHeading} (
+                  {regularUsers.length})
+                </h3>
+              </div>
+              <div className="grid gap-3.5 md:grid-cols-2">
+                {regularUsers.map((user) => (
+                  <UserSummaryRow
+                    key={user.id}
+                    user={user}
+                    isSelf={user.id === currentUserId}
+                    isSystemAdminActor={isSystemAdminActor}
+                    lang={lang}
+                    onOpen={() => setSelectedUserId(user.id)}
+                  />
+                ))}
+              </div>
+            </div>
+          ) : null}
+
+          <CreateUserModal
+            isOpen={isCreateUserOpen}
+            onClose={() => setIsCreateUserOpen(false)}
+            isSystemAdminActor={isSystemAdminActor}
+            departments={assignableDepartments}
+            roles={assignableRoles}
+            defaultDeptId={defaultNewDept?.id ?? ""}
+            defaultRoleId={defaultNewRole?.id ?? ""}
+            lang={lang}
+            inputClass={inputClass}
+            onResult={showResult}
+          />
+
+          <UserProfileModal
+            key={selectedUser ? `${selectedUser.id}-${selectedUser.name}-${selectedUser.departmentId}-${selectedUser.roleId}-${selectedUser.isActive}-${selectedUser.gender ?? ""}-${selectedUser.placeOfBirth ?? ""}-${selectedUser.hometown ?? ""}-${selectedUser.residenceAddress ?? ""}` : "none"}
+            user={selectedUser}
+            onClose={() => setSelectedUserId(null)}
+            isSelf={selectedUser?.id === currentUserId}
+            isSystemAdminActor={isSystemAdminActor}
+            departments={assignableDepartments}
+            roles={data.roles}
+            assignableRoles={assignableRoles}
+            lang={lang}
+            inputClass={inputClass}
+            onResult={showResult}
+          />
         </div>
       ) : null}
 
@@ -469,7 +415,7 @@ export function OrganizationAdminBoard({
               <button
                 type="submit"
                 disabled={isPending}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#18181B] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#0F766E] disabled:opacity-60 dark:bg-[#0F766E] dark:hover:bg-[#0D9488]"
+                className="inline-flex items-center gap-2 rounded-xl bg-surface-ink px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand disabled:opacity-60 dark:bg-brand dark:hover:bg-brand-hover"
               >
                 {isPending ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -486,6 +432,7 @@ export function OrganizationAdminBoard({
               <DepartmentRowCard
                 key={`${dept.id}-${dept.name}-${dept.parentId ?? ""}`}
                 dept={dept}
+                isSystemAdminActor={isSystemAdminActor}
                 allDepartments={data.departments}
                 lang={lang}
                 inputClass={inputClass}
@@ -573,7 +520,7 @@ export function OrganizationAdminBoard({
               <button
                 type="submit"
                 disabled={isPending}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#18181B] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#0F766E] disabled:opacity-60 dark:bg-[#0F766E] dark:hover:bg-[#0D9488]"
+                className="inline-flex items-center gap-2 rounded-xl bg-surface-ink px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand disabled:opacity-60 dark:bg-brand dark:hover:bg-brand-hover"
               >
                 {isPending ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -585,17 +532,54 @@ export function OrganizationAdminBoard({
             </div>
           </form>
 
-          <div className="grid gap-4 md:grid-cols-2">
-            {data.roles.map((role) => (
-              <RoleRowCard
-                key={`${role.id}-${role.name}-${role.level}-${role.description ?? ""}`}
-                role={role}
-                lang={lang}
-                inputClass={inputClass}
-                onResult={showResult}
-              />
-            ))}
-          </div>
+          {/* Nhóm 1: Chức vụ trọng yếu (Khóa cố định) */}
+          {coreRoles.length > 0 ? (
+            <div className="space-y-3">
+              <div className="flex items-center gap-2 px-1">
+                <ShieldCheck className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+                <h3 className="text-xs font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300">
+                  {t.organization.roles.coreGroupHeading} ({coreRoles.length})
+                </h3>
+              </div>
+              <div className="grid gap-4 md:grid-cols-3">
+                {coreRoles.map((role) => (
+                  <RoleRowCard
+                    key={`${role.id}-${role.name}-${role.level}-${role.description ?? ""}`}
+                    role={role}
+                    isSystemAdminActor={isSystemAdminActor}
+                    lang={lang}
+                    inputClass={inputClass}
+                    onResult={showResult}
+                  />
+                ))}
+              </div>
+            </div>
+          ) : null}
+
+          {/* Nhóm 2: Chức vụ vận hành & tùy chỉnh */}
+          {regularRoles.length > 0 ? (
+            <div className="space-y-3">
+              <div className="flex items-center gap-2 px-1 pt-2">
+                <Briefcase className="h-4 w-4 text-brand dark:text-teal-400" />
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  {t.organization.roles.regularGroupHeading} (
+                  {regularRoles.length})
+                </h3>
+              </div>
+              <div className="grid gap-4 md:grid-cols-2">
+                {regularRoles.map((role) => (
+                  <RoleRowCard
+                    key={`${role.id}-${role.name}-${role.level}-${role.description ?? ""}`}
+                    role={role}
+                    isSystemAdminActor={isSystemAdminActor}
+                    lang={lang}
+                    inputClass={inputClass}
+                    onResult={showResult}
+                  />
+                ))}
+              </div>
+            </div>
+          ) : null}
         </div>
       ) : null}
     </div>
@@ -606,287 +590,264 @@ export function OrganizationAdminBoard({
 // SUB-COMPONENTS: TỪNG CARD CHỈNH SỬA TRỰC TIẾP
 // ==========================================
 
-function UserRowCard({
+function UserSummaryRow({
   user,
   isSelf,
-  canManageTopPrivileged,
-  departments,
-  roles,
-  assignableRoles,
+  isSystemAdminActor,
   lang,
-  inputClass,
-  onResult,
+  onOpen,
 }: {
   user: OrganizationAdminData["users"][number];
   isSelf: boolean;
-  canManageTopPrivileged: boolean;
-  departments: OrganizationAdminData["departments"];
-  roles: OrganizationAdminData["roles"];
-  assignableRoles: OrganizationAdminData["roles"];
+  isSystemAdminActor: boolean;
   lang: Locale;
-  inputClass: string;
-  onResult: (res: { success: boolean; message?: string; error?: string }) => void;
+  onOpen: () => void;
 }) {
   const t = getMessages(lang);
-  const [name, setName] = useState(user.name);
-  const [departmentId, setDepartmentId] = useState(user.departmentId);
-  const [roleId, setRoleId] = useState(user.roleId);
-  const [isResettingPassword, setIsResettingPassword] = useState(false);
-  const [newPassword, setNewPassword] = useState("");
-  const [isPending, startTransition] = useTransition();
-
-  const isTargetProtected =
-    !canManageTopPrivileged && TOP_PRIVILEGED_ROLE_CODES.has(user.role.code);
-
-  const visibleRoleOptions = isTargetProtected ? roles : assignableRoles;
-
-  const isDirty =
-    !isTargetProtected &&
-    (name.trim() !== user.name ||
-      departmentId !== user.departmentId ||
-      roleId !== user.roleId);
-
-  function handleSave() {
-    startTransition(async () => {
-      const res = await updateUserAssignmentAction({
-        userId: user.id,
-        name,
-        departmentId,
-        roleId,
-      });
-      onResult(res);
-    });
-  }
-
-  function handleToggleActive() {
-    startTransition(async () => {
-      const res = await toggleUserActiveAction({
-        userId: user.id,
-        isActive: !user.isActive,
-      });
-      onResult(res);
-    });
-  }
-
-  function handleResetPassword(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    startTransition(async () => {
-      const res = await resetUserPasswordAction({
-        userId: user.id,
-        newPassword,
-      });
-      onResult(res);
-      if (res.success) {
-        setNewPassword("");
-        setIsResettingPassword(false);
-      }
-    });
-  }
+  const isCoreAccount = LOCKED_ROLE_CODES.has(user.role.code);
+  const isAdminAccount = user.role.code === ROLE_CODES.ADMIN;
+  const isReadOnly = !isSystemAdminActor && isCoreAccount;
 
   return (
-    <div
+    <button
+      type="button"
+      onClick={onOpen}
       className={cn(
-        "surface-card space-y-4 p-5",
+        "surface-card-interactive group flex w-full flex-col gap-4 p-5 text-left sm:p-6",
+        isCoreAccount &&
+          "border-l-4 border-l-amber-500 bg-amber-50/25 dark:border-l-amber-500 dark:bg-amber-950/15",
         !user.isActive && "opacity-70"
       )}
     >
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-      <div className="flex items-center gap-3.5 lg:w-64 lg:shrink-0">
-        <div
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3.5">
+          <div
+            className={cn(
+              "flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl text-[15px] font-bold text-white",
+              !user.isActive
+                ? "bg-slate-400 dark:bg-slate-700"
+                : isCoreAccount
+                  ? "bg-warning-hover dark:bg-warning"
+                  : "bg-brand"
+            )}
+          >
+            {user.avatarUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={user.avatarUrl}
+                alt={user.name}
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              getInitials(user.name)
+            )}
+          </div>
+
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <p className="truncate text-base font-bold text-slate-950 dark:text-white">
+                {user.name}
+              </p>
+              <span className="tabular-nums rounded-md bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                {user.employeeCode}
+              </span>
+              {isSelf ? (
+                <span className="rounded-md bg-teal-50 px-2 py-0.5 text-xs font-bold text-teal-700 dark:bg-brand-deep/60 dark:text-teal-300">
+                  {t.organization.users.selfTag}
+                </span>
+              ) : null}
+              {isCoreAccount ? (
+                <span className="inline-flex items-center gap-1 rounded-md bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-900 dark:bg-amber-950/70 dark:text-amber-300">
+                  <Lock className="h-3 w-3" />
+                  {isAdminAccount
+                    ? t.organization.roles.lockedTag
+                    : t.organization.roles.adminOnlyTag}
+                </span>
+              ) : null}
+            </div>
+            <p className="mt-0.5 truncate text-[13px] text-slate-500 dark:text-slate-400">
+              {user.email}
+            </p>
+          </div>
+        </div>
+
+        <span
           className={cn(
-            "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-sm font-bold text-white",
-            user.isActive ? "bg-[#0F766E]" : "bg-slate-400 dark:bg-slate-700"
+            "inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold",
+            user.isActive
+              ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
+              : "bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300"
           )}
         >
-          {getInitials(user.name)}
-        </div>
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
-            <span className="tabular-nums text-xs font-bold text-slate-500 dark:text-slate-400">
-              {user.employeeCode}
-            </span>
-            {isSelf ? (
-              <span className="rounded-md bg-teal-50 px-1.5 py-0.5 text-[11px] font-bold text-teal-700 dark:bg-[#134E4A]/60 dark:text-teal-300">
-                {t.organization.users.selfTag}
-              </span>
-            ) : null}
-          </div>
-          <p className="truncate text-xs text-slate-500 dark:text-slate-400">
-            {user.email}
-          </p>
           <span
             className={cn(
-              "mt-1 inline-flex items-center gap-1.5 text-[11px] font-bold",
-              user.isActive
-                ? "text-emerald-700 dark:text-emerald-400"
-                : "text-rose-700 dark:text-rose-400"
+              "h-2 w-2 rounded-full",
+              user.isActive ? "bg-emerald-500" : "bg-rose-500"
             )}
-          >
-            <span
-              className={cn(
-                "h-1.5 w-1.5 rounded-full",
-                user.isActive ? "bg-emerald-500" : "bg-rose-500"
-              )}
-            />
-            {user.isActive
-              ? t.organization.users.active
-              : t.organization.users.inactive}
-          </span>
-        </div>
-      </div>
-
-      <div className="grid flex-1 gap-3 sm:grid-cols-3">
-        <input
-          type="text"
-          value={name}
-          disabled={isPending || isTargetProtected}
-          onChange={(e) => setName(e.target.value)}
-          aria-label={t.organization.users.fullName}
-          className={inputClass}
-        />
-
-        <CustomSelect
-          value={departmentId}
-          disabled={isPending || isTargetProtected}
-          ariaLabel={t.organization.users.department}
-          onChange={setDepartmentId}
-          options={departments.map((d) => ({
-            value: d.id,
-            label: translateDepartmentName(d.code, d.name, lang),
-            badge: d.code,
-          }))}
-        />
-
-        <CustomSelect
-          value={roleId}
-          disabled={isPending || isTargetProtected}
-          ariaLabel={t.organization.users.role}
-          onChange={setRoleId}
-          options={visibleRoleOptions.map((r) => ({
-            value: r.id,
-            label: translateRoleName(r.code, r.name, lang),
-            badge: `${r.code} · L${r.level}`,
-          }))}
-        />
-      </div>
-
-      <div className="flex flex-wrap items-center justify-end gap-2 lg:shrink-0">
-        <button
-          type="button"
-          disabled={!isDirty || isPending || isTargetProtected}
-          onClick={handleSave}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-[#0F766E] px-3.5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#0D9488] disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          {isPending ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-          ) : (
-            <Save className="h-3.5 w-3.5" />
-          )}
-          <span>{t.organization.users.saveChanges}</span>
-        </button>
-
-        <button
-          type="button"
-          disabled={isPending || isTargetProtected}
-          onClick={() => setIsResettingPassword((prev) => !prev)}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-[#F6F5F1] px-3 py-2.5 text-xs font-semibold text-slate-700 transition-colors hover:border-[#0F766E] hover:text-[#0F766E] disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:bg-[#111110] dark:text-slate-300 dark:hover:border-teal-500 dark:hover:text-teal-300"
-        >
-          <KeyRound className="h-3.5 w-3.5" />
-          <span>{t.organization.users.resetPassword}</span>
-        </button>
-
-        <button
-          type="button"
-          disabled={isPending || isTargetProtected || (isSelf && user.isActive)}
-          onClick={handleToggleActive}
-          className={cn(
-            "inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2.5 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40",
-            user.isActive
-              ? "bg-[#FFE4E6] text-[#BE123C] hover:bg-[#E11D48] hover:text-white dark:bg-rose-950/60 dark:text-rose-300 dark:hover:bg-[#E11D48] dark:hover:text-white"
-              : "bg-emerald-500/15 text-emerald-800 hover:bg-emerald-600 hover:text-white dark:bg-emerald-950/60 dark:text-emerald-300"
-          )}
-        >
-          {user.isActive ? (
-            <>
-              <Lock className="h-3.5 w-3.5" />
-              <span>{t.organization.users.lock}</span>
-            </>
-          ) : (
-            <>
-              <Unlock className="h-3.5 w-3.5" />
-              <span>{t.organization.users.unlock}</span>
-            </>
-          )}
-        </button>
-      </div>
-      </div>
-
-      {isResettingPassword && !isTargetProtected ? (
-        <form
-          onSubmit={handleResetPassword}
-          className="flex flex-wrap items-center gap-2.5 border-t border-slate-200/70 pt-3.5 dark:border-slate-800"
-        >
-          <input
-            type="password"
-            required
-            minLength={6}
-            maxLength={100}
-            value={newPassword}
-            disabled={isPending}
-            onChange={(e) => setNewPassword(e.target.value)}
-            placeholder={t.organization.users.newPasswordPlaceholder}
-            className={cn(inputClass, "max-w-xs")}
           />
-          <button
-            type="submit"
-            disabled={isPending || newPassword.length < 6}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#18181B] px-3.5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#0F766E] disabled:opacity-45 dark:bg-[#0F766E] dark:hover:bg-[#0D9488]"
-          >
-            {isPending ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <KeyRound className="h-3.5 w-3.5" />
+          {user.isActive
+            ? t.organization.users.active
+            : t.organization.users.inactive}
+        </span>
+      </div>
+
+      {/* Phòng ban + Chức vụ */}
+      <div className="flex flex-wrap items-center gap-2 text-[13px]">
+        <span className="rounded-lg bg-surface-canvas px-3 py-1 font-semibold text-slate-700 dark:bg-surface-darkMuted dark:text-slate-200">
+          {translateDepartmentName(
+            user.department.code,
+            user.department.name,
+            lang
+          )}
+        </span>
+        <span
+          className={cn(
+            "rounded-lg px-3 py-1 font-bold",
+            isCoreAccount
+              ? "bg-amber-100 text-amber-900 dark:bg-amber-950/70 dark:text-amber-300"
+              : "bg-teal-50 text-brand dark:bg-brand-deep/50 dark:text-teal-300"
+          )}
+        >
+          {translateRoleName(user.role.code, user.role.name, lang)} ({user.role.code})
+        </span>
+      </div>
+
+      {/* Thông tin cá nhân hiển thị trực tiếp trên thẻ (lưới 2 - 2 - 1 cân đối) */}
+      <dl className="grid grid-cols-1 gap-2.5 rounded-xl border border-slate-200/70 bg-surface-canvas/60 px-4 py-3 text-[13px] dark:border-slate-800 dark:bg-surface-darkCanvas/60 sm:grid-cols-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <UserRound className="h-4 w-4 shrink-0 text-slate-400" />
+          <dt className="shrink-0 text-slate-500 dark:text-slate-400">
+            {t.organization.users.gender}:
+          </dt>
+          <dd
+            className={cn(
+              "truncate font-semibold",
+              user.gender
+                ? "text-slate-800 dark:text-slate-200"
+                : "font-normal italic text-slate-400 dark:text-slate-500"
             )}
-            <span>{t.organization.users.confirmReset}</span>
-          </button>
-          <button
-            type="button"
-            disabled={isPending}
-            onClick={() => {
-              setIsResettingPassword(false);
-              setNewPassword("");
-            }}
-            className="rounded-xl px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
           >
-            {t.organization.users.cancelReset}
-          </button>
-        </form>
-      ) : null}
-    </div>
+            {user.gender && user.gender in t.organization.users.genderOptions
+              ? t.organization.users.genderOptions[
+                  user.gender as "MALE" | "FEMALE"
+                ]
+              : t.organization.users.notProvided}
+          </dd>
+        </div>
+
+        <div className="flex items-center gap-2 min-w-0">
+          <Calendar className="h-4 w-4 shrink-0 text-slate-400" />
+          <dt className="shrink-0 text-slate-500 dark:text-slate-400">
+            {t.organization.users.dateOfBirth}:
+          </dt>
+          <dd
+            className={cn(
+              "tabular-nums truncate font-semibold",
+              user.dateOfBirth
+                ? "text-slate-800 dark:text-slate-200"
+                : "font-normal italic text-slate-400 dark:text-slate-500"
+            )}
+          >
+            {user.dateOfBirth
+              ? formatDateVi(user.dateOfBirth)
+              : t.organization.users.notProvided}
+          </dd>
+        </div>
+
+        <div className="flex items-center gap-2 min-w-0">
+          <MapPin className="h-4 w-4 shrink-0 text-slate-400" />
+          <dt className="shrink-0 text-slate-500 dark:text-slate-400">
+            {t.organization.users.placeOfBirth}:
+          </dt>
+          <dd
+            className={cn(
+              "truncate font-semibold",
+              user.placeOfBirth
+                ? "text-slate-800 dark:text-slate-200"
+                : "font-normal italic text-slate-400 dark:text-slate-500"
+            )}
+          >
+            {user.placeOfBirth || t.organization.users.notProvided}
+          </dd>
+        </div>
+
+        <div className="flex items-center gap-2 min-w-0">
+          <MapPin className="h-4 w-4 shrink-0 text-slate-400" />
+          <dt className="shrink-0 text-slate-500 dark:text-slate-400">
+            {t.organization.users.hometown}:
+          </dt>
+          <dd
+            className={cn(
+              "truncate font-semibold",
+              user.hometown
+                ? "text-slate-800 dark:text-slate-200"
+                : "font-normal italic text-slate-400 dark:text-slate-500"
+            )}
+          >
+            {user.hometown || t.organization.users.notProvided}
+          </dd>
+        </div>
+
+        <div className="flex items-center gap-2 min-w-0 sm:col-span-2">
+          <MapPin className="h-4 w-4 shrink-0 text-slate-400" />
+          <dt className="shrink-0 text-slate-500 dark:text-slate-400">
+            {t.organization.users.residenceAddress}:
+          </dt>
+          <dd
+            className={cn(
+              "truncate font-semibold",
+              user.residenceAddress
+                ? "text-slate-800 dark:text-slate-200"
+                : "font-normal italic text-slate-400 dark:text-slate-500"
+            )}
+          >
+            {user.residenceAddress || t.organization.users.notProvided}
+          </dd>
+        </div>
+      </dl>
+
+      <div className="flex items-center justify-end border-t border-slate-200/70 pt-3 dark:border-slate-800">
+        <span className="inline-flex items-center gap-1 text-[13px] font-bold text-brand transition-colors group-hover:text-brand-hover dark:text-teal-400">
+          <span>
+            {isReadOnly
+              ? t.organization.users.viewProfile
+              : t.organization.users.editProfile}
+          </span>
+          <ChevronRight className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5" />
+        </span>
+      </div>
+    </button>
   );
 }
 
 function DepartmentRowCard({
   dept,
+  isSystemAdminActor,
   allDepartments,
   lang,
   inputClass,
   onResult,
 }: {
   dept: OrganizationAdminData["departments"][number];
+  isSystemAdminActor: boolean;
   allDepartments: OrganizationAdminData["departments"];
   lang: Locale;
   inputClass: string;
   onResult: (res: { success: boolean; message?: string; error?: string }) => void;
 }) {
   const t = getMessages(lang);
+  const isBodProtected =
+    dept.code === BOD_DEPARTMENT_CODE && !isSystemAdminActor;
   const [name, setName] = useState(dept.name);
   const [parentId, setParentId] = useState(dept.parentId ?? "");
   const [isPending, startTransition] = useTransition();
 
-  const isDirty = name.trim() !== dept.name || parentId !== (dept.parentId ?? "");
+  const isDirty =
+    !isBodProtected &&
+    (name.trim() !== dept.name || parentId !== (dept.parentId ?? ""));
 
   function handleSave() {
+    if (isBodProtected) return;
     startTransition(async () => {
       const res = await updateDepartmentAction({
         id: dept.id,
@@ -897,10 +858,32 @@ function DepartmentRowCard({
     });
   }
 
+  if (isBodProtected) {
+    return (
+      <div className="surface-card space-y-3 border-l-4 border-l-amber-500 bg-amber-50/30 p-5 dark:border-l-amber-500 dark:bg-amber-950/15">
+        <div className="flex items-center justify-between gap-2">
+          <span className="rounded-lg bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-900 dark:bg-amber-950/80 dark:text-amber-300">
+            {dept.code}
+          </span>
+          <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-900 dark:bg-amber-950/80 dark:text-amber-300">
+            <Lock className="h-3 w-3" />
+            {t.organization.roles.adminOnlyTag}
+          </span>
+        </div>
+        <p className="text-base font-bold text-slate-950 dark:text-white">
+          {translateDepartmentName(dept.code, dept.name, lang)}
+        </p>
+        <p className="tabular-nums border-t border-amber-200/70 pt-2.5 text-xs font-semibold text-amber-900/80 dark:border-amber-900/50 dark:text-amber-300/80">
+          {dept._count.users} {t.organization.departments.memberCount}
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div className="surface-card space-y-4 p-5">
       <div className="flex items-center justify-between gap-2">
-        <span className="rounded-lg bg-teal-50 px-2.5 py-1 text-xs font-bold text-teal-700 dark:bg-[#134E4A]/50 dark:text-teal-300">
+        <span className="rounded-lg bg-teal-50 px-2.5 py-1 text-xs font-bold text-teal-700 dark:bg-brand-deep/50 dark:text-teal-300">
           {dept.code}
         </span>
         <span className="tabular-nums text-xs font-semibold text-slate-500 dark:text-slate-400">
@@ -940,7 +923,7 @@ function DepartmentRowCard({
           type="button"
           disabled={!isDirty || isPending}
           onClick={handleSave}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-[#0F766E] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#0D9488] disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex items-center gap-1.5 rounded-xl bg-brand px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-40"
         >
           {isPending ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -956,16 +939,21 @@ function DepartmentRowCard({
 
 function RoleRowCard({
   role,
+  isSystemAdminActor,
   lang,
   inputClass,
   onResult,
 }: {
   role: OrganizationAdminData["roles"][number];
+  isSystemAdminActor: boolean;
   lang: Locale;
   inputClass: string;
   onResult: (res: { success: boolean; message?: string; error?: string }) => void;
 }) {
   const t = getMessages(lang);
+  const isCoreRole = LOCKED_ROLE_CODES.has(role.code);
+  const isAdminRole = role.code === ROLE_CODES.ADMIN;
+  const isReadOnlyRole = isAdminRole || (isCoreRole && !isSystemAdminActor);
   const isSystemRole = SYSTEM_ROLE_CODES.has(role.code);
   const [name, setName] = useState(role.name);
   const [level, setLevel] = useState(String(role.level));
@@ -973,11 +961,13 @@ function RoleRowCard({
   const [isPending, startTransition] = useTransition();
 
   const isDirty =
-    name.trim() !== role.name ||
-    (!isSystemRole && Number(level) !== role.level) ||
-    description.trim() !== (role.description ?? "");
+    !isReadOnlyRole &&
+    (name.trim() !== role.name ||
+      (!isSystemRole && Number(level) !== role.level) ||
+      description.trim() !== (role.description ?? ""));
 
   function handleSave() {
+    if (isReadOnlyRole) return;
     startTransition(async () => {
       const res = await updateRoleAction({
         id: role.id,
@@ -989,18 +979,74 @@ function RoleRowCard({
     });
   }
 
+  if (isReadOnlyRole) {
+    return (
+      <div className="surface-card space-y-3 border-l-4 border-l-amber-500 bg-amber-50/30 p-5 dark:border-l-amber-500 dark:bg-amber-950/15">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span className="rounded-lg bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-900 dark:bg-amber-950/80 dark:text-amber-300">
+              {role.code}
+            </span>
+            <span className="tabular-nums rounded-lg bg-white/80 px-2 py-0.5 text-xs font-bold text-amber-800 dark:bg-surface-darkCard dark:text-amber-300">
+              Level {role.level}
+            </span>
+          </div>
+          <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-900 dark:bg-amber-950/80 dark:text-amber-300">
+            <Lock className="h-3 w-3" />
+            {isAdminRole
+              ? t.organization.roles.lockedTag
+              : t.organization.roles.adminOnlyTag}
+          </span>
+        </div>
+
+        <div>
+          <p className="text-base font-bold text-slate-950 dark:text-white">
+            {translateRoleName(role.code, role.name, lang)}
+          </p>
+          {role.description ? (
+            <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+              {role.description}
+            </p>
+          ) : null}
+        </div>
+
+        <p className="tabular-nums border-t border-amber-200/70 pt-2.5 text-xs font-semibold text-amber-900/80 dark:border-amber-900/50 dark:text-amber-300/80">
+          {role._count.users} {t.organization.roles.memberCount}
+        </p>
+      </div>
+    );
+  }
+
   return (
-    <div className="surface-card space-y-4 p-5">
+    <div
+      className={cn(
+        "surface-card space-y-4 p-5",
+        isCoreRole &&
+          "border-l-4 border-l-amber-500 bg-amber-50/25 dark:border-l-amber-500 dark:bg-amber-950/15"
+      )}
+    >
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <span className="rounded-lg bg-teal-50 px-2.5 py-1 text-xs font-bold text-teal-700 dark:bg-[#134E4A]/50 dark:text-teal-300">
+          <span
+            className={cn(
+              "rounded-lg px-2.5 py-1 text-xs font-bold",
+              isCoreRole
+                ? "bg-amber-100 text-amber-900 dark:bg-amber-950/80 dark:text-amber-300"
+                : "bg-teal-50 text-teal-700 dark:bg-brand-deep/50 dark:text-teal-300"
+            )}
+          >
             {role.code}
           </span>
           <span className="tabular-nums rounded-lg bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
             Level {role.level}
           </span>
-          {isSystemRole ? (
-            <span className="rounded-md bg-[#F6F5F1] px-2 py-0.5 text-[11px] font-semibold text-slate-500 dark:bg-[#242422] dark:text-slate-400">
+          {isCoreRole ? (
+            <span className="inline-flex items-center gap-1 rounded-md bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-900 dark:bg-amber-950/80 dark:text-amber-300">
+              <Lock className="h-3 w-3" />
+              {t.organization.roles.adminOnlyTag}
+            </span>
+          ) : isSystemRole ? (
+            <span className="rounded-md bg-surface-canvas px-2 py-0.5 text-[11px] font-semibold text-slate-500 dark:bg-surface-darkMuted dark:text-slate-400">
               {t.organization.roles.systemTag}
             </span>
           ) : null}
@@ -1043,7 +1089,7 @@ function RoleRowCard({
           type="button"
           disabled={!isDirty || isPending}
           onClick={handleSave}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-[#0F766E] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#0D9488] disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex items-center gap-1.5 rounded-xl bg-brand px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-40"
         >
           {isPending ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" />

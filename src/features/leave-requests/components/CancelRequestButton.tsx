@@ -44,7 +44,7 @@ export function CancelRequestButton({
         <button
           type="button"
           onClick={() => setIsConfirming(true)}
-          className="rounded-xl bg-[#FFE4E6] px-4 py-2 text-xs font-semibold text-[#BE123C] transition-colors hover:bg-[#E11D48] hover:text-white dark:bg-rose-950/60 dark:text-rose-300 dark:hover:bg-[#E11D48] dark:hover:text-white"
+          className="rounded-xl bg-danger-soft px-4 py-2 text-xs font-semibold text-danger-hover transition-colors hover:bg-danger hover:text-white dark:bg-rose-950/60 dark:text-rose-300 dark:hover:bg-danger dark:hover:text-white"
         >
           {t.detail.cancelButton}
         </button>

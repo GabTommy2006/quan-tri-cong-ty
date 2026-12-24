@@ -99,6 +99,14 @@ export async function getLeaveRequestDetailById(
     : [];
 
   const canViewerCancel = isRequester && isPending;
+  const hasAnyApprovedStep = request.approvalSteps.some(
+    (step) => step.status === ApprovalStepStatus.APPROVED
+  );
+  const canViewerEdit = isRequester && isPending && !hasAnyApprovedStep;
+  const canViewerResubmit =
+    isRequester &&
+    (request.status === RequestStatus.REJECTED ||
+      request.status === RequestStatus.CANCELLED);
 
   return {
     request,
@@ -107,6 +115,8 @@ export async function getLeaveRequestDetailById(
     canViewerApprove,
     overrideContext,
     canViewerCancel,
+    canViewerEdit,
+    canViewerResubmit,
   };
 }
 
@@ -228,6 +238,29 @@ export async function getOverrideableRequestsForUser(
       resolveOverrideTargetStep(user, req.requesterId, req.approvalSteps) !==
       null
   );
+}
+
+/**
+ * Lấy danh sách các đợt nghỉ phép đã được phê duyệt của một cá nhân (phục vụ lưu lịch sử trong Hồ sơ cá nhân).
+ */
+export async function getApprovedLeaveHistoryForUser(requesterId: string) {
+  return db.leaveRequest.findMany({
+    where: {
+      requesterId,
+      status: RequestStatus.APPROVED,
+    },
+    select: {
+      id: true,
+      leaveType: true,
+      startDate: true,
+      endDate: true,
+      totalDays: true,
+    },
+    orderBy: {
+      startDate: "desc",
+    },
+    take: 30,
+  });
 }
 
 /**

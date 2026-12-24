@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { LeaveType } from "@prisma/client";
 import { isSystemAdmin, requireCurrentUser } from "@/lib/session";
 import { getUserPreferences } from "@/lib/preferences";
 import { getMessages } from "@/lib/i18n";
@@ -7,17 +8,47 @@ import { getActiveWorkflowByCode } from "@/features/workflow/server/queries";
 import { WORKFLOW_CODES } from "@/features/workflow/types";
 import { LeaveRequestForm } from "@/features/leave-requests/components/LeaveRequestForm";
 
-export default async function NewLeaveRequestPage() {
-  const [currentUser, activeWorkflow, { lang }] = await Promise.all([
+const VALID_LEAVE_TYPES = new Set<string>(Object.values(LeaveType));
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+interface NewLeaveRequestPageProps {
+  searchParams: Promise<{
+    leaveType?: string;
+    startDate?: string;
+    endDate?: string;
+    reason?: string;
+  }>;
+}
+
+export default async function NewLeaveRequestPage({
+  searchParams,
+}: NewLeaveRequestPageProps) {
+  const [currentUser, activeWorkflow, { lang }, params] = await Promise.all([
     requireCurrentUser(),
     getActiveWorkflowByCode(WORKFLOW_CODES.LEAVE_REQUEST),
     getUserPreferences(),
+    searchParams,
   ]);
 
   if (isSystemAdmin(currentUser)) {
     redirect("/admin/organization");
   }
   const t = getMessages(lang);
+
+  const initialLeaveType =
+    params.leaveType && VALID_LEAVE_TYPES.has(params.leaveType)
+      ? (params.leaveType as LeaveType)
+      : undefined;
+  const initialStartDate =
+    params.startDate && ISO_DATE_RE.test(params.startDate)
+      ? params.startDate
+      : undefined;
+  const initialEndDate =
+    params.endDate && ISO_DATE_RE.test(params.endDate)
+      ? params.endDate
+      : undefined;
+  const initialReason =
+    typeof params.reason === "string" ? params.reason.slice(0, 1000) : undefined;
 
   return (
     <div className="space-y-7">
@@ -35,7 +66,14 @@ export default async function NewLeaveRequestPage() {
           },
         }}
         workflowSteps={activeWorkflow?.steps ?? []}
+        workflowVersion={activeWorkflow?.version}
         defaultDateIso={getTodayIsoDate()}
+        initialValues={{
+          leaveType: initialLeaveType,
+          startDate: initialStartDate,
+          endDate: initialEndDate,
+          reason: initialReason,
+        }}
         lang={lang}
       />
     </div>

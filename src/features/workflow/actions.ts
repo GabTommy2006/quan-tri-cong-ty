@@ -1,9 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { ApproverScope } from "@prisma/client";
+import { AdminChangeType, ApproverScope } from "@prisma/client";
 import { db } from "@/lib/db";
-import { canUserManageOrganization, requireCurrentUser } from "@/lib/session";
+import {
+  canUserManageOrganization,
+  isSystemAdmin,
+  requireCurrentUser,
+} from "@/lib/session";
 import { getUserPreferences } from "@/lib/preferences";
 import type { ActionResult } from "@/lib/action-result";
 import {
@@ -287,6 +291,7 @@ export async function overrideRejectLeaveRequestAction(input: {
 
 function revalidateWorkflowPaths() {
   revalidatePath("/");
+  revalidatePath("/admin/approvals");
   revalidatePath("/admin/workflows");
   revalidatePath("/requests/new");
   revalidatePath("/requests");
@@ -342,6 +347,7 @@ export async function publishWorkflowVersionAction(input: {
       where: { id: { in: roleIds } },
       select: {
         id: true,
+        code: true,
         name: true,
         _count: {
           select: {
@@ -370,6 +376,35 @@ export async function publishWorkflowVersionAction(input: {
         error: isEn
           ? "The final approval step must have at least one active employee assigned to that role."
           : `Bước phê duyệt cuối cùng (${finalRole?.name ?? ""}) hiện chưa có nhân sự nào đang hoạt động.`,
+      };
+    }
+
+    if (!isSystemAdmin(actor)) {
+      const roleCodeMap = new Map(roles.map((r) => [r.id, r.code]));
+      const stepChain = steps
+        .map((s) => roleCodeMap.get(s.approverRoleId) ?? "?")
+        .join(" → ");
+
+      await db.adminChangeRequest.create({
+        data: {
+          requesterId: actor.id,
+          changeType: AdminChangeType.PUBLISH_WORKFLOW,
+          summary: `Phát hành quy trình mới: "${name}" (${steps.length} bước: ${stepChain})`,
+          payload: {
+            code,
+            name,
+            description: description || null,
+            steps,
+          },
+        },
+      });
+
+      revalidateWorkflowPaths();
+      return {
+        success: true,
+        message: isEn
+          ? "Workflow proposal submitted. Waiting for System Admin approval."
+          : "Đã gửi đề xuất phát hành quy trình mới. Vui lòng chờ Quản trị hệ thống (ADMIN) phê duyệt.",
       };
     }
 
@@ -517,6 +552,27 @@ export async function activateWorkflowVersionAction(input: {
           ? `Workflow v${target.version} is already active.`
           : `Phiên bản v${target.version} hiện đang được kích hoạt.`,
         data: { id: target.id, version: target.version },
+      };
+    }
+
+    if (!isSystemAdmin(actor)) {
+      await db.adminChangeRequest.create({
+        data: {
+          requesterId: actor.id,
+          changeType: AdminChangeType.ACTIVATE_WORKFLOW,
+          summary: `Kích hoạt lại quy trình phiên bản v${target.version}`,
+          payload: {
+            workflowId: target.id,
+          },
+        },
+      });
+
+      revalidateWorkflowPaths();
+      return {
+        success: true,
+        message: isEn
+          ? `Request to activate workflow v${target.version} submitted for System Admin approval.`
+          : `Đã gửi đề xuất kích hoạt lại quy trình v${target.version}. Vui lòng chờ Quản trị hệ thống (ADMIN) phê duyệt.`,
       };
     }
 

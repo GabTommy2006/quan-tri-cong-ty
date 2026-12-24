@@ -1,4 +1,5 @@
 import type { Config } from "tailwindcss";
+import { BRAND_THEME } from "./src/lib/brand-theme";
 
 const config: Config = {
   darkMode: "class",
@@ -8,7 +9,9 @@ const config: Config = {
     "./src/features/**/*.{js,ts,jsx,tsx,mdx}",
   ],
   theme: {
-    extend: {},
+    extend: {
+      colors: BRAND_THEME,
+    },
   },
   plugins: [],
 };

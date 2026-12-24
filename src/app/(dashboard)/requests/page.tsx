@@ -28,7 +28,7 @@ export default async function MyRequestsPage() {
 
         <Link
           href="/requests/new"
-          className="inline-flex items-center gap-2.5 rounded-xl bg-[#18181B] px-5 py-3 text-[15px] font-semibold text-white shadow-md shadow-slate-900/15 transition-all duration-150 hover:bg-[#0F766E] hover:shadow-lg dark:bg-[#0F766E] dark:hover:bg-[#0D9488]"
+          className="inline-flex items-center gap-2.5 rounded-xl bg-surface-ink px-5 py-3 text-[15px] font-semibold text-white shadow-md shadow-slate-900/15 transition-all duration-150 hover:bg-brand hover:shadow-lg dark:bg-brand dark:hover:bg-brand-hover"
         >
           <Plus className="h-5 w-5" />
           <span>{t.requests.newButton}</span>

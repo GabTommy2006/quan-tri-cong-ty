@@ -94,7 +94,7 @@ export function OverrideDecisionActions({
           {skippedSteps.map((step) => (
             <span
               key={step.id}
-              className="rounded-lg bg-white/90 px-2.5 py-1 text-[11px] font-bold text-amber-900 dark:bg-[#191918] dark:text-amber-200"
+              className="rounded-lg bg-white/90 px-2.5 py-1 text-[11px] font-bold text-amber-900 dark:bg-surface-darkCard dark:text-amber-200"
             >
               {t.detail.stepPrefix} {step.stepOrder}:{" "}
               {lang === "en"
@@ -125,7 +125,7 @@ export function OverrideDecisionActions({
           disabled={isPending}
           onChange={(e) => setReason(e.target.value)}
           placeholder={t.detail.overrideReasonPlaceholder}
-          className="w-full resize-none rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 transition-colors hover:border-slate-400 focus:border-[#0F766E] disabled:opacity-60 dark:border-slate-700 dark:bg-[#111110] dark:text-white dark:placeholder:text-slate-500"
+          className="w-full resize-none rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 transition-colors hover:border-slate-400 focus:border-brand disabled:opacity-60 dark:border-slate-700 dark:bg-surface-darkCanvas dark:text-white dark:placeholder:text-slate-500"
         />
       </div>
 
@@ -134,7 +134,7 @@ export function OverrideDecisionActions({
           type="button"
           disabled={!canSubmit}
           onClick={() => handleAction("APPROVE")}
-          className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-5 py-3 text-sm font-semibold text-white shadow-sm transition-all duration-150 hover:bg-[#0D9488] hover:shadow-md disabled:cursor-not-allowed disabled:opacity-45 sm:flex-none"
+          className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-brand px-5 py-3 text-sm font-semibold text-white shadow-sm transition-all duration-150 hover:bg-brand-hover hover:shadow-md disabled:cursor-not-allowed disabled:opacity-45 sm:flex-none"
         >
           {isPending && actionType === "APPROVE" ? (
             <>
@@ -153,7 +153,7 @@ export function OverrideDecisionActions({
           type="button"
           disabled={!canSubmit}
           onClick={() => handleAction("REJECT")}
-          className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#FFE4E6] px-5 py-3 text-sm font-semibold text-[#BE123C] transition-all duration-150 hover:bg-[#E11D48] hover:text-white disabled:cursor-not-allowed disabled:opacity-45 dark:bg-rose-950/60 dark:text-rose-300 dark:hover:bg-[#E11D48] dark:hover:text-white sm:flex-none"
+          className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-danger-soft px-5 py-3 text-sm font-semibold text-danger-hover transition-all duration-150 hover:bg-danger hover:text-white disabled:cursor-not-allowed disabled:opacity-45 dark:bg-rose-950/60 dark:text-rose-300 dark:hover:bg-danger dark:hover:text-white sm:flex-none"
         >
           {isPending && actionType === "REJECT" ? (
             <>

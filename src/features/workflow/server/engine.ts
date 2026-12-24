@@ -41,6 +41,16 @@ export interface CancelRequestInput {
   actorId: string;
 }
 
+export interface UpdatePendingRequestInput {
+  requestId: string;
+  actorId: string;
+  leaveType: LeaveType;
+  startDate: Date;
+  endDate: Date;
+  totalDays: number;
+  reason: string;
+}
+
 export interface OverrideDecisionInput {
   requestId: string;
   actorId: string;
@@ -558,6 +568,93 @@ export async function cancelLeaveRequest(input: CancelRequestInput) {
 
     return tx.leaveRequest.findUniqueOrThrow({
       where: { id: leaveRequest.id },
+    });
+  });
+}
+
+/**
+ * 4b. NGƯỜI NỘP CHỈNH SỬA ĐƠN ĐANG CHỜ DUYỆT (CHỈ KHI CHƯA CÓ CẤP NÀO DUYỆT):
+ * - Chạy trong Transaction + khóa đơn (`FOR NO KEY UPDATE`) chống xung đột với cấp quản lý đang bấm duyệt.
+ * - Kiểm tra trùng khoảng ngày với các đơn khác của cùng người nộp.
+ */
+export async function updatePendingLeaveRequest(
+  input: UpdatePendingRequestInput
+) {
+  return db.$transaction(async (tx) => {
+    await lockLeaveRequest(tx, input.requestId);
+    const leaveRequest = await tx.leaveRequest.findUnique({
+      where: { id: input.requestId },
+      include: {
+        approvalSteps: {
+          select: { status: true },
+        },
+      },
+    });
+
+    if (!leaveRequest) {
+      throw new WorkflowError(
+        "Không tìm thấy đơn xin nghỉ phép.",
+        "REQUEST_NOT_FOUND"
+      );
+    }
+
+    if (leaveRequest.requesterId !== input.actorId) {
+      throw new WorkflowError(
+        "Chỉ người tạo đơn mới có quyền chỉnh sửa đơn này.",
+        "FORBIDDEN"
+      );
+    }
+
+    if (leaveRequest.status !== RequestStatus.PENDING) {
+      throw new WorkflowError(
+        "Chỉ có thể chỉnh sửa khi đơn đang ở trạng thái chờ duyệt.",
+        "INVALID_STATE"
+      );
+    }
+
+    const hasAnyApprovedStep = leaveRequest.approvalSteps.some(
+      (step) => step.status === ApprovalStepStatus.APPROVED
+    );
+    if (hasAnyApprovedStep) {
+      throw new WorkflowError(
+        "Đơn đã có cấp quản lý phê duyệt nên không thể sửa trực tiếp. Vui lòng hủy đơn và nộp lại đơn mới.",
+        "INVALID_STATE"
+      );
+    }
+
+    const overlappingRequest = await tx.leaveRequest.findFirst({
+      where: {
+        id: { not: leaveRequest.id },
+        requesterId: leaveRequest.requesterId,
+        status: {
+          in: [RequestStatus.PENDING, RequestStatus.APPROVED],
+        },
+        startDate: { lte: input.endDate },
+        endDate: { gte: input.startDate },
+      },
+      orderBy: { startDate: "asc" },
+    });
+
+    if (overlappingRequest) {
+      const rangeLabel = formatDateRangeVi(
+        overlappingRequest.startDate,
+        overlappingRequest.endDate
+      );
+      throw new WorkflowError(
+        `Thời gian xin nghỉ bị trùng với một đơn khác của bạn (${rangeLabel}).`,
+        "VALIDATION_ERROR"
+      );
+    }
+
+    return tx.leaveRequest.update({
+      where: { id: leaveRequest.id },
+      data: {
+        leaveType: input.leaveType,
+        startDate: input.startDate,
+        endDate: input.endDate,
+        totalDays: input.totalDays,
+        reason: input.reason.trim(),
+      },
     });
   });
 }

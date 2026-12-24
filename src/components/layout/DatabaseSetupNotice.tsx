@@ -5,7 +5,36 @@ interface DatabaseSetupNoticeProps {
   detail?: string;
 }
 
-export function DatabaseSetupNotice({ reason, detail }: DatabaseSetupNoticeProps) {
+export function DatabaseSetupNotice({
+  reason,
+  detail,
+}: DatabaseSetupNoticeProps) {
+  const isProd = process.env.NODE_ENV === "production";
+
+  if (isProd) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-surface-canvas px-6 py-16 text-slate-900 dark:bg-surface-darkCanvas dark:text-slate-100">
+        <div className="surface-card mx-auto max-w-lg p-8">
+          <div className="flex items-start gap-4">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300">
+              <AlertTriangle className="h-5 w-5" />
+            </div>
+            <div className="space-y-2">
+              <h1 className="text-lg font-bold text-slate-950 dark:text-white">
+                Hệ thống đang tạm thời gián đoạn kết nối
+              </h1>
+              <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                Máy chủ cơ sở dữ liệu đang khởi động lại hoặc tạm thời không phản
+                hồi. Vui lòng tải lại trang (F5) sau vài giây hoặc liên hệ Quản
+                trị hệ thống nếu tình trạng vẫn tiếp diễn.
+              </p>
+            </div>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
   return (
     <main className="min-h-screen bg-slate-50 px-6 py-16 text-slate-900">
       <div className="mx-auto max-w-2xl rounded-xl border border-amber-200 bg-white p-8">
@@ -50,7 +79,8 @@ export function DatabaseSetupNotice({ reason, detail }: DatabaseSetupNoticeProps
             {`pnpm db:migrate\npnpm db:seed`}
           </pre>
           <p className="text-xs text-slate-500">
-            Sau khi chạy xong 2 lệnh trên, hãy tải lại (F5) trang này để bắt đầu nộp và duyệt đơn.
+            Sau khi chạy xong 2 lệnh trên, hãy tải lại (F5) trang này để bắt đầu
+            nộp và duyệt đơn.
           </p>
         </div>
       </div>

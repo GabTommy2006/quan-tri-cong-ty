@@ -15,9 +15,16 @@ export const REQUEST_STATUS_LABELS: Record<RequestStatus, string> = {
 };
 
 export const LEAVE_REQUEST_DETAILS_INCLUDE = {
+  workflow: {
+    select: {
+      version: true,
+      name: true,
+    },
+  },
   requester: {
     select: {
       name: true,
+      avatarUrl: true,
       role: { select: { code: true, name: true } },
       department: { select: { code: true, name: true } },
     },

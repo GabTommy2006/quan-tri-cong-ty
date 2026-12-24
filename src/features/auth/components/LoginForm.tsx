@@ -48,7 +48,7 @@ export function LoginForm({ lang }: LoginFormProps) {
     <div className="mx-auto w-full max-w-md">
       <section className="surface-card flex flex-col justify-center p-8 sm:p-10">
         <div className="flex items-center gap-3.5">
-          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#18181B] text-white shadow-md shadow-slate-900/15 dark:bg-[#0F766E]">
+          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-surface-ink text-white shadow-md shadow-slate-900/15 dark:bg-brand">
             <Layers className="h-5 w-5" />
           </div>
           <div>
@@ -93,7 +93,7 @@ export function LoginForm({ lang }: LoginFormProps) {
               disabled={isPending}
               onChange={(e) => setEmail(e.target.value)}
               placeholder={t.login.emailPlaceholder}
-              className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3.5 text-base text-slate-900 placeholder:text-slate-400 transition-colors hover:border-slate-400 focus:border-[#0F766E] disabled:opacity-60 dark:border-slate-700 dark:bg-[#111110] dark:text-white dark:placeholder:text-slate-500 dark:hover:border-slate-600"
+              className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3.5 text-base text-slate-900 placeholder:text-slate-400 transition-colors hover:border-slate-400 focus:border-brand disabled:opacity-60 dark:border-slate-700 dark:bg-surface-darkCanvas dark:text-white dark:placeholder:text-slate-500 dark:hover:border-slate-600"
             />
           </div>
 
@@ -115,7 +115,7 @@ export function LoginForm({ lang }: LoginFormProps) {
                 disabled={isPending}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder={t.login.passwordPlaceholder}
-                className="w-full rounded-xl border border-slate-300 bg-white py-3.5 pl-4 pr-12 text-base text-slate-900 placeholder:text-slate-400 transition-colors hover:border-slate-400 focus:border-[#0F766E] disabled:opacity-60 dark:border-slate-700 dark:bg-[#111110] dark:text-white dark:placeholder:text-slate-500 dark:hover:border-slate-600"
+                className="w-full rounded-xl border border-slate-300 bg-white py-3.5 pl-4 pr-12 text-base text-slate-900 placeholder:text-slate-400 transition-colors hover:border-slate-400 focus:border-brand disabled:opacity-60 dark:border-slate-700 dark:bg-surface-darkCanvas dark:text-white dark:placeholder:text-slate-500 dark:hover:border-slate-600"
               />
               <button
                 type="button"
@@ -136,7 +136,7 @@ export function LoginForm({ lang }: LoginFormProps) {
           <button
             type="submit"
             disabled={isPending}
-            className="mt-2 inline-flex w-full items-center justify-center gap-2.5 rounded-xl bg-[#18181B] px-6 py-3.5 text-base font-semibold text-white shadow-md shadow-slate-900/15 transition-all duration-150 hover:bg-[#0F766E] hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-60 dark:bg-[#0F766E] dark:hover:bg-[#0D9488]"
+            className="mt-2 inline-flex w-full items-center justify-center gap-2.5 rounded-xl bg-surface-ink px-6 py-3.5 text-base font-semibold text-white shadow-md shadow-slate-900/15 transition-all duration-150 hover:bg-brand hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-60 dark:bg-brand dark:hover:bg-brand-hover"
           >
             {isPending ? (
               <>

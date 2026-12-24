@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import {
   Building2,
   CheckCircle2,
+  ClipboardCheck,
   FileText,
   GitBranch,
   Loader2,
@@ -21,6 +22,7 @@ interface DashboardNavProps {
   canMonitor: boolean;
   canManageOrg: boolean;
   pendingApprovalCount: number;
+  pendingAdminChangeCount?: number;
   lang: Locale;
 }
 
@@ -38,6 +40,7 @@ export function DashboardNav({
   canMonitor,
   canManageOrg,
   pendingApprovalCount,
+  pendingAdminChangeCount = 0,
   lang,
 }: DashboardNavProps) {
   const pathname = usePathname();
@@ -50,6 +53,16 @@ export function DashboardNav({
 
   const adminItems: NavItem[] = canManageOrg
     ? [
+        {
+          href: "/admin/approvals",
+          label: isAdmin ? t.nav.adminApprovals : t.nav.myAdminProposals,
+          icon: ClipboardCheck,
+          isActive: pathname.startsWith("/admin/approvals"),
+          badge:
+            isAdmin && pendingAdminChangeCount > 0
+              ? pendingAdminChangeCount
+              : undefined,
+        },
         {
           href: "/admin/organization",
           label: t.nav.organization,
@@ -132,8 +145,8 @@ export function DashboardNav({
         className={cn(
           "group flex items-center justify-between rounded-xl px-4 py-3 text-[15px] font-semibold transition-all duration-150 active:scale-[0.98]",
           isVisuallyActive
-            ? "bg-[#18181B] text-white shadow-md shadow-slate-900/15 hover:bg-[#0F766E] dark:bg-[#0F766E] dark:hover:bg-[#0D9488]"
-            : "text-slate-700 hover:bg-[#CCFBF1] hover:text-[#0F766E] dark:text-slate-300 dark:hover:bg-[#134E4A]/50 dark:hover:text-white"
+            ? "bg-surface-ink text-white shadow-md shadow-slate-900/15 hover:bg-brand dark:bg-brand dark:hover:bg-brand-hover"
+            : "text-slate-700 hover:bg-brand-tint hover:text-brand dark:text-slate-300 dark:hover:bg-brand-deep/50 dark:hover:text-white"
         )}
       >
         <span className="flex items-center gap-3.5">
@@ -145,7 +158,7 @@ export function DashboardNav({
                 "h-5 w-5 shrink-0 transition-colors",
                 isVisuallyActive
                   ? "text-white"
-                  : "text-slate-500 group-hover:text-[#0F766E] dark:text-slate-400 dark:group-hover:text-white"
+                  : "text-slate-500 group-hover:text-brand dark:text-slate-400 dark:group-hover:text-white"
               )}
             />
           )}
@@ -158,7 +171,7 @@ export function DashboardNav({
               "tabular-nums inline-flex min-w-6 items-center justify-center rounded-full px-2 py-0.5 text-xs font-bold",
               isVisuallyActive
                 ? "bg-white/20 text-white"
-                : "bg-[#0F766E] text-white"
+                : "bg-brand text-white"
             )}
           >
             {item.badge}
@@ -175,7 +188,7 @@ export function DashboardNav({
           aria-hidden="true"
           className="fixed inset-x-0 top-0 z-50 h-1 overflow-hidden bg-transparent"
         >
-          <div className="animate-route-progress h-full w-full bg-gradient-to-r from-[#0F766E] via-[#0D9488] to-[#14B8A6]" />
+          <div className="animate-route-progress h-full w-full bg-gradient-to-r from-brand via-brand-hover to-brand-accent" />
         </div>
       ) : null}
 

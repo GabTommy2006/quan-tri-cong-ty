@@ -39,6 +39,26 @@ enum ApprovalStepStatus {
   SKIPPED  // Tự động bỏ qua (dành cho mở rộng Phase 2)
 }
 
+enum ChangeRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum AdminChangeType {
+  CREATE_DEPARTMENT
+  UPDATE_DEPARTMENT
+  CREATE_ROLE
+  UPDATE_ROLE
+  CREATE_USER
+  UPDATE_USER_ASSIGNMENT
+  TOGGLE_USER_ACTIVE
+  RESET_USER_PASSWORD
+  PUBLISH_WORKFLOW
+  ACTIVATE_WORKFLOW
+  UPDATE_MY_PROFILE
+}
+
 // ==========================================
 // 1. NHÓM BẢNG TỔ CHỨC & NHÂN SỰ
 // ==========================================
@@ -75,12 +95,18 @@ model Role {
 }
 
 model User {
-  id           String  @id @default(cuid())
-  employeeCode String  @unique
-  name         String
-  email        String  @unique
-  passwordHash String  @default("")
-  isActive     Boolean @default(true)
+  id               String    @id @default(cuid())
+  employeeCode     String    @unique
+  name             String
+  email            String    @unique
+  gender           String?
+  dateOfBirth      DateTime?
+  placeOfBirth     String?
+  hometown         String?
+  residenceAddress String?
+  avatarUrl        String?
+  passwordHash     String    @default("")
+  isActive         Boolean   @default(true)
 
   departmentId String
   roleId       String
@@ -88,9 +114,11 @@ model User {
   department Department @relation(fields: [departmentId], references: [id])
   role       Role       @relation(fields: [roleId], references: [id])
 
-  leaveRequests      LeaveRequest[]        @relation("RequesterLeaveRequests")
-  actedApprovalSteps RequestApprovalStep[] @relation("ActorApprovalSteps")
-  loginAttempt       LoginAttempt?
+  leaveRequests          LeaveRequest[]        @relation("RequesterLeaveRequests")
+  actedApprovalSteps     RequestApprovalStep[] @relation("ActorApprovalSteps")
+  requestedAdminChanges  AdminChangeRequest[]  @relation("AdminChangeRequester")
+  reviewedAdminChanges   AdminChangeRequest[]  @relation("AdminChangeReviewer")
+  loginAttempt           LoginAttempt?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -196,4 +224,29 @@ model RequestApprovalStep {
 
   @@unique([leaveRequestId, stepOrder])
   @@index([status, approverRoleId, targetDepartmentId])
+}
+
+// ==========================================
+// 4. BẢNG ĐỀ XUẤT THAY ĐỔI QUẢN TRỊ (GĐ / PGĐ -> ADMIN DUYỆT)
+// ==========================================
+
+model AdminChangeRequest {
+  id          String              @id @default(cuid())
+  changeType  AdminChangeType
+  summary     String
+  payload     Json
+  status      ChangeRequestStatus @default(PENDING)
+  requesterId String
+  reviewerId  String?
+  reviewNote  String?
+  reviewedAt  DateTime?
+
+  requester User  @relation("AdminChangeRequester", fields: [requesterId], references: [id])
+  reviewer  User? @relation("AdminChangeReviewer", fields: [reviewerId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status, createdAt])
+  @@index([requesterId, createdAt])
 }

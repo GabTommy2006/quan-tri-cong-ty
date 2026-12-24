@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, RotateCcw } from "lucide-react";
 import { requireCurrentUser } from "@/lib/session";
 import { getUserPreferences } from "@/lib/preferences";
 import {
@@ -15,6 +15,7 @@ import {
   RequestStatusBadge,
 } from "@/features/leave-requests/components/RequestStatusBadge";
 import { CancelRequestButton } from "@/features/leave-requests/components/CancelRequestButton";
+import { EditLeaveRequestButton } from "@/features/leave-requests/components/EditLeaveRequestButton";
 import { ApprovalDecisionActions } from "@/features/workflow/components/ApprovalDecisionActions";
 import { OverrideDecisionActions } from "@/features/workflow/components/OverrideDecisionActions";
 import { ApprovalStepper } from "@/features/workflow/components/ApprovalStepper";
@@ -45,7 +46,18 @@ export default async function RequestDetailPage({
     canViewerApprove,
     overrideContext,
     canViewerCancel,
+    canViewerEdit,
+    canViewerResubmit,
   } = detail;
+
+  const startDateIso = request.startDate.toISOString().slice(0, 10);
+  const endDateIso = request.endDate.toISOString().slice(0, 10);
+  const resubmitHref = `/requests/new?${new URLSearchParams({
+    leaveType: request.leaveType,
+    startDate: startDateIso,
+    endDate: endDateIso,
+    reason: request.reason,
+  }).toString()}`;
 
   const returnToApprovals = canViewerApprove || Boolean(overrideContext);
 
@@ -124,9 +136,32 @@ export default async function RequestDetailPage({
               </p>
             </div>
 
-            {canViewerCancel ? (
-              <div className="mt-7 border-t border-slate-200/70 pt-6 dark:border-slate-800">
-                <CancelRequestButton requestId={request.id} lang={lang} />
+            {canViewerEdit || canViewerCancel || canViewerResubmit ? (
+              <div className="mt-7 flex flex-wrap items-center gap-3 border-t border-slate-200/70 pt-6 dark:border-slate-800">
+                {canViewerEdit ? (
+                  <EditLeaveRequestButton
+                    requestId={request.id}
+                    initialLeaveType={request.leaveType}
+                    initialStartDateIso={startDateIso}
+                    initialEndDateIso={endDateIso}
+                    initialReason={request.reason}
+                    lang={lang}
+                  />
+                ) : null}
+
+                {canViewerCancel ? (
+                  <CancelRequestButton requestId={request.id} lang={lang} />
+                ) : null}
+
+                {canViewerResubmit ? (
+                  <Link
+                    href={resubmitHref}
+                    className="inline-flex items-center gap-2 rounded-xl bg-surface-ink px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand dark:bg-brand dark:hover:bg-brand-hover"
+                  >
+                    <RotateCcw className="h-4 w-4" />
+                    <span>{t.detail.resubmitButton}</span>
+                  </Link>
+                ) : null}
               </div>
             ) : null}
           </section>
@@ -138,7 +173,7 @@ export default async function RequestDetailPage({
                   {t.detail.decisionHeading}
                 </h2>
                 {currentStep ? (
-                  <span className="rounded-lg bg-teal-50 px-3 py-1 text-xs font-bold text-teal-700 dark:bg-[#134E4A]/50 dark:text-teal-300">
+                  <span className="rounded-lg bg-teal-50 px-3 py-1 text-xs font-bold text-teal-700 dark:bg-brand-deep/50 dark:text-teal-300">
                     {t.detail.stepPrefix} {currentStep.stepOrder}:{" "}
                     {lang === "en"
                       ? translateRoleName(
@@ -181,9 +216,14 @@ export default async function RequestDetailPage({
         </div>
 
         <section className="surface-card p-7 sm:p-8">
-          <h2 className="mb-6 text-lg font-bold text-slate-950 dark:text-white">
-            {t.detail.timelineHeading}
-          </h2>
+          <div className="mb-6 flex items-center justify-between gap-2">
+            <h2 className="text-lg font-bold text-slate-950 dark:text-white">
+              {t.detail.timelineHeading}
+            </h2>
+            <span className="tabular-nums rounded-lg bg-surface-canvas px-2.5 py-1 text-xs font-bold text-slate-600 dark:bg-surface-darkMuted dark:text-slate-300">
+              {t.detail.workflowVersionLabel} v{request.workflow.version}
+            </span>
+          </div>
           <ApprovalStepper
             steps={request.approvalSteps}
             currentEligibleApprovers={currentEligibleApprovers}

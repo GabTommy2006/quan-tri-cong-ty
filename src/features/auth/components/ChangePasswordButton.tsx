@@ -78,14 +78,14 @@ export function ChangePasswordButton({ lang }: ChangePasswordButtonProps) {
   }
 
   const inputClass =
-    "w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 transition-colors hover:border-slate-400 focus:border-[#0F766E] disabled:opacity-60 dark:border-slate-700 dark:bg-[#111110] dark:text-white dark:placeholder:text-slate-500";
+    "w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 transition-colors hover:border-slate-400 focus:border-brand disabled:opacity-60 dark:border-slate-700 dark:bg-surface-darkCanvas dark:text-white dark:placeholder:text-slate-500";
 
   return (
     <>
       <button
         type="button"
         onClick={openModal}
-        className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-[#F6F5F1] px-3.5 py-2 text-xs font-semibold text-slate-700 transition-colors hover:border-[#0F766E] hover:text-[#0F766E] dark:border-slate-700 dark:bg-[#111110] dark:text-slate-300 dark:hover:border-teal-500 dark:hover:text-teal-300"
+        className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-surface-canvas px-3.5 py-2 text-xs font-semibold text-slate-700 transition-colors hover:border-brand hover:text-brand dark:border-slate-700 dark:bg-surface-darkCanvas dark:text-slate-300 dark:hover:border-teal-500 dark:hover:text-teal-300"
       >
         <KeyRound className="h-3.5 w-3.5" />
         <span>{t.password.openButton}</span>
@@ -107,7 +107,7 @@ export function ChangePasswordButton({ lang }: ChangePasswordButtonProps) {
               <div className="surface-card w-full max-w-md space-y-5 p-6 sm:p-7">
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2.5">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-50 text-[#0F766E] dark:bg-[#134E4A]/60 dark:text-teal-300">
+                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-50 text-brand dark:bg-brand-deep/60 dark:text-teal-300">
                       <KeyRound className="h-4 w-4" />
                     </div>
                     <h2
@@ -208,7 +208,7 @@ export function ChangePasswordButton({ lang }: ChangePasswordButtonProps) {
                     <button
                       type="submit"
                       disabled={isPending}
-                      className="inline-flex items-center gap-2 rounded-xl bg-[#0F766E] px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#0D9488] disabled:opacity-60"
+                      className="inline-flex items-center gap-2 rounded-xl bg-brand px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand-hover disabled:opacity-60"
                     >
                       {isPending ? (
                         <Loader2 className="h-4 w-4 animate-spin" />

@@ -81,7 +81,7 @@ export function PreferencesToggle({
         onClick={handleToggleTheme}
         aria-label={theme === "dark" ? "Light mode" : "Dark mode"}
         title={theme === "dark" ? "Light mode" : "Dark mode"}
-        className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 transition-all hover:border-[#0F766E] hover:bg-[#CCFBF1] hover:text-[#0F766E] dark:border-slate-700 dark:bg-[#191918] dark:text-slate-200 dark:hover:border-[#14B8A6] dark:hover:bg-[#134E4A]/50 dark:hover:text-white"
+        className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 transition-all hover:border-brand hover:bg-brand-tint hover:text-brand dark:border-slate-700 dark:bg-surface-darkCard dark:text-slate-200 dark:hover:border-brand-accent dark:hover:bg-brand-deep/50 dark:hover:text-white"
       >
         {theme === "dark" ? (
           <Sun className="h-4 w-4" />
@@ -94,7 +94,7 @@ export function PreferencesToggle({
       <div
         role="group"
         aria-label="Language"
-        className="inline-flex items-center rounded-xl border border-slate-200 bg-white p-0.5 text-xs font-bold dark:border-slate-700 dark:bg-[#191918]"
+        className="inline-flex items-center rounded-xl border border-slate-200 bg-white p-0.5 text-xs font-bold dark:border-slate-700 dark:bg-surface-darkCard"
       >
         <button
           type="button"
@@ -103,7 +103,7 @@ export function PreferencesToggle({
           className={cn(
             "inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 transition-colors",
             lang === "vi"
-              ? "bg-[#18181B] text-white dark:bg-[#0F766E]"
+              ? "bg-surface-ink text-white dark:bg-brand"
               : "text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
           )}
         >
@@ -117,7 +117,7 @@ export function PreferencesToggle({
           className={cn(
             "inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 transition-colors",
             lang === "en"
-              ? "bg-[#18181B] text-white dark:bg-[#0F766E]"
+              ? "bg-surface-ink text-white dark:bg-brand"
               : "text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
           )}
         >
