@@ -12,6 +12,7 @@ import {
   CheckCircle2,
   Copy,
   GitBranch,
+  Info,
   Loader2,
   Plus,
   RotateCcw,
@@ -31,6 +32,7 @@ import type { WorkflowAdminData } from "../server/queries";
 
 interface WorkflowAdminBoardProps {
   data: WorkflowAdminData;
+  isAdmin: boolean;
   lang: Locale;
 }
 
@@ -80,7 +82,11 @@ function buildDraftFromVersion(
   };
 }
 
-export function WorkflowAdminBoard({ data, lang }: WorkflowAdminBoardProps) {
+export function WorkflowAdminBoard({
+  data,
+  isAdmin,
+  lang,
+}: WorkflowAdminBoardProps) {
   const router = useRouter();
   const t = getMessages(lang);
   const [isPending, startTransition] = useTransition();
@@ -232,10 +238,17 @@ export function WorkflowAdminBoard({ data, lang }: WorkflowAdminBoardProps) {
   }
 
   const inputClass =
-    "w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 transition-colors hover:border-slate-400 focus:border-[#0F766E] disabled:opacity-60 dark:border-slate-700 dark:bg-[#111110] dark:text-white dark:placeholder:text-slate-500";
+    "w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 transition-colors hover:border-slate-400 focus:border-brand disabled:opacity-60 dark:border-slate-700 dark:bg-surface-darkCanvas dark:text-white dark:placeholder:text-slate-500";
 
   return (
     <div className="space-y-8">
+      {!isAdmin ? (
+        <div className="flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50/85 px-5 py-3.5 text-sm font-medium text-amber-950 dark:border-amber-900/60 dark:bg-amber-950/35 dark:text-amber-200">
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+          <span>{t.adminApprovals.proposalModeBanner}</span>
+        </div>
+      ) : null}
+
       {/* Banner thông báo kết quả */}
       {feedback ? (
         <div
@@ -276,7 +289,7 @@ export function WorkflowAdminBoard({ data, lang }: WorkflowAdminBoardProps) {
             <h2 className="text-base font-bold text-slate-950 dark:text-white">
               {t.workflows.builderHeading}
             </h2>
-            <span className="tabular-nums rounded-full bg-teal-50 px-2.5 py-0.5 text-xs font-bold text-teal-700 dark:bg-[#134E4A]/60 dark:text-teal-300">
+            <span className="tabular-nums rounded-full bg-teal-50 px-2.5 py-0.5 text-xs font-bold text-teal-700 dark:bg-brand-deep/60 dark:text-teal-300">
               v{nextVersionNumber}
             </span>
           </div>
@@ -285,7 +298,7 @@ export function WorkflowAdminBoard({ data, lang }: WorkflowAdminBoardProps) {
             type="button"
             disabled={isPending || !activeVersion}
             onClick={() => loadVersionIntoDraft(activeVersion)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-[#F6F5F1] px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:border-[#0F766E] hover:text-[#0F766E] disabled:opacity-50 dark:border-slate-700 dark:bg-[#111110] dark:text-slate-300 dark:hover:border-teal-500 dark:hover:text-teal-300"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-surface-canvas px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:border-brand hover:text-brand disabled:opacity-50 dark:border-slate-700 dark:bg-surface-darkCanvas dark:text-slate-300 dark:hover:border-teal-500 dark:hover:text-teal-300"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             <span>{t.workflows.loadActive}</span>
@@ -331,7 +344,7 @@ export function WorkflowAdminBoard({ data, lang }: WorkflowAdminBoardProps) {
               type="button"
               disabled={isPending || steps.length >= 10}
               onClick={addStep}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#F0FDFA] px-3 py-1.5 text-xs font-bold text-[#0F766E] transition-colors hover:bg-[#CCFBF1] disabled:opacity-50 dark:bg-[#134E4A]/50 dark:text-teal-300 dark:hover:bg-[#134E4A]"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-brand-soft px-3 py-1.5 text-xs font-bold text-brand transition-colors hover:bg-brand-tint disabled:opacity-50 dark:bg-brand-deep/50 dark:text-teal-300 dark:hover:bg-brand-deep"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>{t.workflows.addStep}</span>
@@ -347,17 +360,17 @@ export function WorkflowAdminBoard({ data, lang }: WorkflowAdminBoardProps) {
               return (
                 <div
                   key={step.uid}
-                  className="rounded-2xl border border-[#E6E4DD] bg-[#F6F5F1]/65 p-4 transition-colors dark:border-[#2A2926] dark:bg-[#111110]/70"
+                  className="rounded-2xl border border-surface-border bg-surface-canvas/65 p-4 transition-colors dark:border-surface-darkBorder dark:bg-surface-darkCanvas/70"
                 >
                   <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
                     {/* Số thứ tự + nút lên/xuống */}
                     <div className="flex items-center justify-between gap-2 lg:w-28 lg:shrink-0">
                       <div className="flex items-center gap-2">
-                        <span className="tabular-nums flex h-8 w-8 items-center justify-center rounded-xl bg-[#0F766E] text-xs font-bold text-white">
+                        <span className="tabular-nums flex h-8 w-8 items-center justify-center rounded-xl bg-brand text-xs font-bold text-white">
                           {index + 1}
                         </span>
                         {isFinal ? (
-                          <span className="rounded-md bg-teal-50 px-1.5 py-0.5 text-[10px] font-bold text-teal-700 dark:bg-[#134E4A]/60 dark:text-teal-300 lg:hidden">
+                          <span className="rounded-md bg-teal-50 px-1.5 py-0.5 text-[10px] font-bold text-teal-700 dark:bg-brand-deep/60 dark:text-teal-300 lg:hidden">
                             {t.workflows.finalStepTag}
                           </span>
                         ) : null}
@@ -370,7 +383,7 @@ export function WorkflowAdminBoard({ data, lang }: WorkflowAdminBoardProps) {
                           onClick={() => moveStep(index, -1)}
                           aria-label={t.workflows.moveUp}
                           title={t.workflows.moveUp}
-                          className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-600 transition-colors hover:border-[#0F766E] hover:text-[#0F766E] disabled:opacity-35 dark:border-slate-700 dark:bg-[#191918] dark:text-slate-300"
+                          className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-600 transition-colors hover:border-brand hover:text-brand disabled:opacity-35 dark:border-slate-700 dark:bg-surface-darkCard dark:text-slate-300"
                         >
                           <ArrowUp className="h-3.5 w-3.5" />
                         </button>
@@ -380,7 +393,7 @@ export function WorkflowAdminBoard({ data, lang }: WorkflowAdminBoardProps) {
                           onClick={() => moveStep(index, 1)}
                           aria-label={t.workflows.moveDown}
                           title={t.workflows.moveDown}
-                          className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-600 transition-colors hover:border-[#0F766E] hover:text-[#0F766E] disabled:opacity-35 dark:border-slate-700 dark:bg-[#191918] dark:text-slate-300"
+                          className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-600 transition-colors hover:border-brand hover:text-brand disabled:opacity-35 dark:border-slate-700 dark:bg-surface-darkCard dark:text-slate-300"
                         >
                           <ArrowDown className="h-3.5 w-3.5" />
                         </button>
@@ -433,7 +446,7 @@ export function WorkflowAdminBoard({ data, lang }: WorkflowAdminBoardProps) {
                         onClick={() => removeStep(step.uid)}
                         aria-label={t.workflows.removeStep}
                         title={t.workflows.removeStep}
-                        className="rounded-xl p-2 text-slate-400 transition-colors hover:bg-[#FFE4E6] hover:text-[#BE123C] disabled:opacity-30 dark:hover:bg-rose-950/60 dark:hover:text-rose-300"
+                        className="rounded-xl p-2 text-slate-400 transition-colors hover:bg-danger-soft hover:text-danger-hover disabled:opacity-30 dark:hover:bg-rose-950/60 dark:hover:text-rose-300"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
@@ -461,8 +474,14 @@ export function WorkflowAdminBoard({ data, lang }: WorkflowAdminBoardProps) {
           </div>
         ) : null}
 
+        {/* Ghi chú quy tắc versioning: chỉ áp dụng cho đơn tương lai */}
+        <div className="flex items-start gap-2.5 rounded-xl border border-teal-200/80 bg-brand-soft px-4 py-3 text-xs font-medium text-brand dark:border-brand-deep dark:bg-brand-deep/35 dark:text-teal-200">
+          <Info className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>{t.workflows.versionRuleNotice}</span>
+        </div>
+
         {/* Xem trước chuỗi luồng */}
-        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#E6E4DD] pt-5 dark:border-[#2A2926]">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-surface-border pt-5 dark:border-surface-darkBorder">
           <div className="flex flex-wrap items-center gap-1.5 text-xs">
             <span className="font-semibold text-slate-500 dark:text-slate-400">
               {t.workflows.flowPreview}:
@@ -471,7 +490,7 @@ export function WorkflowAdminBoard({ data, lang }: WorkflowAdminBoardProps) {
               const role = roleMap.get(step.approverRoleId);
               return (
                 <span key={step.uid} className="inline-flex items-center gap-1.5">
-                  <span className="rounded-lg bg-[#F0FDFA] px-2 py-0.5 font-bold text-[#0F766E] dark:bg-[#134E4A]/50 dark:text-teal-300">
+                  <span className="rounded-lg bg-brand-soft px-2 py-0.5 font-bold text-brand dark:bg-brand-deep/50 dark:text-teal-300">
                     {role?.code ?? "?"}
                   </span>
                   {idx < steps.length - 1 ? (
@@ -485,7 +504,7 @@ export function WorkflowAdminBoard({ data, lang }: WorkflowAdminBoardProps) {
           <button
             type="submit"
             disabled={isPending}
-            className="inline-flex items-center gap-2 rounded-xl bg-[#18181B] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#0F766E] disabled:opacity-60 dark:bg-[#0F766E] dark:hover:bg-[#0D9488]"
+            className="inline-flex items-center gap-2 rounded-xl bg-surface-ink px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand disabled:opacity-60 dark:bg-brand dark:hover:bg-brand-hover"
           >
             {isPending && !activatingId ? (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -495,7 +514,7 @@ export function WorkflowAdminBoard({ data, lang }: WorkflowAdminBoardProps) {
             <span>
               {isPending && !activatingId
                 ? t.workflows.publishing
-                : `${t.workflows.publishButton} v${nextVersionNumber}`}
+                : `${isAdmin ? t.workflows.publishButton : t.workflows.proposePublishButton} v${nextVersionNumber}`}
             </span>
           </button>
         </div>
@@ -504,7 +523,7 @@ export function WorkflowAdminBoard({ data, lang }: WorkflowAdminBoardProps) {
       {/* PHẦN 2: LỊCH SỬ PHIÊN BẢN QUY TRÌNH */}
       <div className="space-y-4">
         <div className="flex items-center gap-2">
-          <GitBranch className="h-5 w-5 text-[#0F766E] dark:text-teal-400" />
+          <GitBranch className="h-5 w-5 text-brand dark:text-teal-400" />
           <h2 className="text-lg font-bold text-slate-950 dark:text-white">
             {t.workflows.historyHeading} ({data.versions.length})
           </h2>
@@ -520,13 +539,13 @@ export function WorkflowAdminBoard({ data, lang }: WorkflowAdminBoardProps) {
                 className={cn(
                   "surface-card space-y-4 p-5 sm:p-6",
                   ver.isActive &&
-                    "border-[#0F766E]/45 ring-1 ring-[#0F766E]/20 dark:border-teal-500/45 dark:ring-teal-500/20"
+                    "border-brand/45 ring-1 ring-brand/20 dark:border-teal-500/45 dark:ring-teal-500/20"
                 )}
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="tabular-nums rounded-lg bg-[#18181B] px-2.5 py-0.5 text-xs font-bold text-white dark:bg-[#0F766E]">
+                      <span className="tabular-nums rounded-lg bg-surface-ink px-2.5 py-0.5 text-xs font-bold text-white dark:bg-brand">
                         v{ver.version}
                       </span>
                       <span
@@ -570,7 +589,7 @@ export function WorkflowAdminBoard({ data, lang }: WorkflowAdminBoardProps) {
                       type="button"
                       disabled={isPending}
                       onClick={() => loadVersionIntoDraft(ver)}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:border-[#0F766E] hover:text-[#0F766E] disabled:opacity-50 dark:border-slate-700 dark:bg-[#111110] dark:text-slate-300 dark:hover:border-teal-500 dark:hover:text-teal-300"
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:border-brand hover:text-brand disabled:opacity-50 dark:border-slate-700 dark:bg-surface-darkCanvas dark:text-slate-300 dark:hover:border-teal-500 dark:hover:text-teal-300"
                     >
                       <Copy className="h-3.5 w-3.5" />
                       <span>{t.workflows.useAsDraft}</span>
@@ -581,14 +600,18 @@ export function WorkflowAdminBoard({ data, lang }: WorkflowAdminBoardProps) {
                         type="button"
                         disabled={isPending}
                         onClick={() => handleActivate(ver.id)}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-[#0F766E] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#0D9488] disabled:opacity-50"
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-brand px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-brand-hover disabled:opacity-50"
                       >
                         {isActivatingThis ? (
                           <Loader2 className="h-3.5 w-3.5 animate-spin" />
                         ) : (
                           <CheckCircle2 className="h-3.5 w-3.5" />
                         )}
-                        <span>{t.workflows.activateButton}</span>
+                        <span>
+                          {isAdmin
+                            ? t.workflows.activateButton
+                            : t.workflows.proposeActivateButton}
+                        </span>
                       </button>
                     ) : null}
                   </div>
@@ -601,14 +624,14 @@ export function WorkflowAdminBoard({ data, lang }: WorkflowAdminBoardProps) {
                       key={s.id}
                       className="inline-flex items-center gap-2"
                     >
-                      <div className="flex items-center gap-2 rounded-xl border border-[#E6E4DD] bg-[#F6F5F1] px-3 py-1.5 text-xs dark:border-[#2A2926] dark:bg-[#111110]">
-                        <span className="tabular-nums font-bold text-[#0F766E] dark:text-teal-400">
+                      <div className="flex items-center gap-2 rounded-xl border border-surface-border bg-surface-canvas px-3 py-1.5 text-xs dark:border-surface-darkBorder dark:bg-surface-darkCanvas">
+                        <span className="tabular-nums font-bold text-brand dark:text-teal-400">
                           {s.stepOrder}.
                         </span>
                         <span className="font-semibold text-slate-900 dark:text-white">
                           {s.name}
                         </span>
-                        <span className="rounded-md bg-white px-1.5 py-0.5 text-[11px] font-bold text-slate-600 dark:bg-[#191918] dark:text-slate-300">
+                        <span className="rounded-md bg-white px-1.5 py-0.5 text-[11px] font-bold text-slate-600 dark:bg-surface-darkCard dark:text-slate-300">
                           {s.approverRole.code}
                         </span>
                         <span className="text-[11px] text-slate-500 dark:text-slate-400">

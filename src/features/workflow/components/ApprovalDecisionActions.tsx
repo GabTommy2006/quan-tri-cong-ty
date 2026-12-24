@@ -96,7 +96,7 @@ export function ApprovalDecisionActions({
                 ? `Ghi chú cho bước ${stepName} (không bắt buộc)...`
                 : t.approvals.approvePlaceholder
             }
-            className="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 transition-colors hover:border-slate-300 focus:border-[#0F766E] disabled:opacity-60 dark:border-slate-700 dark:bg-[#111110] dark:text-white dark:placeholder:text-slate-500"
+            className="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 transition-colors hover:border-slate-300 focus:border-brand disabled:opacity-60 dark:border-slate-700 dark:bg-surface-darkCanvas dark:text-white dark:placeholder:text-slate-500"
           />
 
           <div className="flex flex-wrap items-center gap-2.5">
@@ -104,7 +104,7 @@ export function ApprovalDecisionActions({
               type="button"
               disabled={isPending}
               onClick={handleApprove}
-              className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#059669] px-5 py-3 text-sm font-semibold text-white shadow-sm transition-all duration-150 hover:bg-[#047857] hover:shadow-md disabled:cursor-not-allowed disabled:opacity-60 sm:flex-none"
+              className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-success px-5 py-3 text-sm font-semibold text-white shadow-sm transition-all duration-150 hover:bg-success-hover hover:shadow-md disabled:cursor-not-allowed disabled:opacity-60 sm:flex-none"
             >
               {isPending ? (
                 <>
@@ -126,7 +126,7 @@ export function ApprovalDecisionActions({
                 setErrorMessage(null);
                 setMode("REJECTING");
               }}
-              className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#FFE4E6] px-5 py-3 text-sm font-semibold text-[#BE123C] transition-all duration-150 hover:bg-[#E11D48] hover:text-white disabled:cursor-not-allowed disabled:opacity-60 dark:bg-rose-950/60 dark:text-rose-300 dark:hover:bg-[#E11D48] dark:hover:text-white sm:flex-none"
+              className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-danger-soft px-5 py-3 text-sm font-semibold text-danger-hover transition-all duration-150 hover:bg-danger hover:text-white disabled:cursor-not-allowed disabled:opacity-60 dark:bg-rose-950/60 dark:text-rose-300 dark:hover:bg-danger dark:hover:text-white sm:flex-none"
             >
               <X className="h-4 w-4" />
               <span>{t.approvals.rejectButton}</span>
@@ -154,7 +154,7 @@ export function ApprovalDecisionActions({
             disabled={isPending}
             onChange={(e) => setRejectReason(e.target.value)}
             placeholder={t.approvals.rejectReasonPlaceholder}
-            className="w-full resize-none rounded-xl border border-rose-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-rose-500 disabled:opacity-60 dark:border-rose-900 dark:bg-[#111110] dark:text-white dark:placeholder:text-slate-500"
+            className="w-full resize-none rounded-xl border border-rose-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-rose-500 disabled:opacity-60 dark:border-rose-900 dark:bg-surface-darkCanvas dark:text-white dark:placeholder:text-slate-500"
           />
           <div className="flex items-center justify-end gap-2">
             <button

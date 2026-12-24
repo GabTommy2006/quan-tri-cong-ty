@@ -15,7 +15,7 @@ export function ApprovalStepperCompact({ steps }: { steps: StepItem[] }) {
         const chipClass = {
           APPROVED:
             "bg-emerald-500/15 text-emerald-900 font-bold dark:bg-emerald-500/20 dark:text-emerald-300",
-          CURRENT: "bg-[#0F766E] text-white font-bold shadow-sm",
+          CURRENT: "bg-brand text-white font-bold shadow-sm",
           REJECTED:
             "bg-rose-500/15 text-rose-900 font-bold dark:bg-rose-500/20 dark:text-rose-300",
           SKIPPED:
@@ -69,7 +69,7 @@ export function ApprovalStepper({
 
         const nodeClass = {
           APPROVED: "bg-emerald-500 text-white",
-          CURRENT: "bg-[#0F766E] text-white ring-4 ring-teal-500/25",
+          CURRENT: "bg-brand text-white ring-4 ring-teal-500/25",
           REJECTED: "bg-rose-500 text-white ring-4 ring-rose-500/25",
           SKIPPED:
             "bg-slate-200 text-slate-500 dark:bg-slate-800 dark:text-slate-400",

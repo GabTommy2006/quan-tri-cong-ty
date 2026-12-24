@@ -3,12 +3,18 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { AdminChangeType } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { verifyLoginCredentials } from "./server/credentials";
 import { getUserPreferences } from "@/lib/preferences";
-import { getDefaultLandingRoute, requireCurrentUser } from "@/lib/session";
+import {
+  getDefaultLandingRoute,
+  isSystemAdmin,
+  requireCurrentUser,
+} from "@/lib/session";
+import { BOD_ROLE_CODES } from "@/features/organization/types";
 import {
   SESSION_COOKIE_NAME,
   SESSION_DURATION_SECONDS,
@@ -169,16 +175,39 @@ export async function changePasswordAction(input: {
     }
 
     const nextHash = await bcrypt.hash(parsed.data.newPassword, 10);
-    await db.user.update({
-      where: { id: actor.id },
-      data: { passwordHash: nextHash },
+
+    if (isSystemAdmin(actor)) {
+      await db.user.update({
+        where: { id: actor.id },
+        data: { passwordHash: nextHash },
+      });
+
+      return {
+        success: true,
+        message: isEn
+          ? "Password updated successfully."
+          : "Đã đổi mật khẩu thành công.",
+      };
+    }
+
+    await db.adminChangeRequest.create({
+      data: {
+        requesterId: actor.id,
+        changeType: AdminChangeType.RESET_USER_PASSWORD,
+        summary: `Yêu cầu đổi mật khẩu tài khoản: ${actor.name} (${actor.employeeCode})`,
+        payload: {
+          userId: actor.id,
+          passwordHash: nextHash,
+        },
+      },
     });
 
+    revalidatePath("/admin/approvals");
     return {
       success: true,
       message: isEn
-        ? "Password updated successfully."
-        : "Đã đổi mật khẩu thành công.",
+        ? "Password change request submitted. Waiting for System Admin approval."
+        : "Đã gửi yêu cầu đổi mật khẩu. Mật khẩu mới sẽ có hiệu lực sau khi Quản trị hệ thống (ADMIN) phê duyệt.",
     };
   } catch (error) {
     console.error("Lỗi đổi mật khẩu:", error);
@@ -187,6 +216,193 @@ export async function changePasswordAction(input: {
       error: isEn
         ? "Unable to update password right now."
         : "Không thể đổi mật khẩu lúc này. Vui lòng thử lại.",
+    };
+  }
+}
+
+const myProfileUpdateSchema = z.object({
+  gender: z
+    .union([z.enum(["MALE", "FEMALE"]), z.literal("")])
+    .optional()
+    .nullable(),
+  dateOfBirth: z
+    .string()
+    .trim()
+    .refine(
+      (val) => {
+        if (!val) return true;
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(val)) return false;
+        const d = new Date(`${val}T00:00:00.000Z`);
+        return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === val;
+      },
+      { message: "Ngày sinh không hợp lệ." }
+    )
+    .optional()
+    .nullable(),
+  placeOfBirth: z.string().trim().max(120).optional().nullable(),
+  hometown: z.string().trim().max(120).optional().nullable(),
+  residenceAddress: z.string().trim().max(250).optional().nullable(),
+  avatarUrl: z
+    .string()
+    .refine(
+      (val) =>
+        val.startsWith("data:image/jpeg;base64,") ||
+        val.startsWith("data:image/png;base64,") ||
+        val.startsWith("data:image/webp;base64,"),
+      { message: "Định dạng ảnh đại diện không hợp lệ (chỉ hỗ trợ JPG, PNG, WebP)." }
+    )
+    .refine((val) => val.length <= 260_000, {
+      message: "Ảnh đại diện sau khi nén quá lớn. Vui lòng chọn ảnh khác.",
+    })
+    .optional()
+    .nullable(),
+});
+
+export async function submitMyProfileUpdateAction(input: {
+  gender?: string | null;
+  dateOfBirth?: string | null;
+  placeOfBirth?: string | null;
+  hometown?: string | null;
+  residenceAddress?: string | null;
+  avatarUrl?: string | null;
+}): Promise<ActionResult> {
+  const { lang } = await getUserPreferences();
+  const isEn = lang === "en";
+
+  const parsed = myProfileUpdateSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      success: false,
+      error: isEn
+        ? "Invalid profile details or avatar image."
+        : (parsed.error.issues[0]?.message ?? "Thông tin hồ sơ chưa hợp lệ."),
+    };
+  }
+
+  try {
+    const actor = await requireCurrentUser();
+    const isBod = BOD_ROLE_CODES.has(actor.role.code);
+
+    const hasProfileTextChange =
+      parsed.data.gender !== undefined ||
+      parsed.data.dateOfBirth !== undefined ||
+      parsed.data.placeOfBirth !== undefined ||
+      parsed.data.hometown !== undefined ||
+      parsed.data.residenceAddress !== undefined;
+
+    if (isBod && hasProfileTextChange) {
+      return {
+        success: false,
+        error: isEn
+          ? "Board of Directors personal details can only be modified by System Admin."
+          : "Thông tin cá nhân của Ban Giám đốc chỉ do Quản trị hệ thống (ADMIN) cập nhật; bạn chỉ có thể gửi đề xuất đổi ảnh đại diện.",
+      };
+    }
+
+    const payload: Record<string, string | null> = {};
+    const changedLabels: string[] = [];
+
+    if (!isBod && parsed.data.gender !== undefined) {
+      payload.gender = parsed.data.gender || null;
+      changedLabels.push("Giới tính");
+    }
+    if (!isBod && parsed.data.dateOfBirth !== undefined) {
+      payload.dateOfBirth = parsed.data.dateOfBirth || null;
+      changedLabels.push("Ngày sinh");
+    }
+    if (!isBod && parsed.data.placeOfBirth !== undefined) {
+      payload.placeOfBirth = parsed.data.placeOfBirth || null;
+      changedLabels.push("Nơi sinh");
+    }
+    if (!isBod && parsed.data.hometown !== undefined) {
+      payload.hometown = parsed.data.hometown || null;
+      changedLabels.push("Quê quán");
+    }
+    if (!isBod && parsed.data.residenceAddress !== undefined) {
+      payload.residenceAddress = parsed.data.residenceAddress || null;
+      changedLabels.push("Nơi cư trú");
+    }
+    if (parsed.data.avatarUrl !== undefined) {
+      payload.avatarUrl = parsed.data.avatarUrl;
+      changedLabels.push("Ảnh đại diện");
+    }
+
+    if (changedLabels.length === 0) {
+      return {
+        success: false,
+        error: isEn
+          ? "No changes detected."
+          : "Bạn chưa thay đổi thông tin nào.",
+      };
+    }
+
+    // ADMIN tự cập nhật trực tiếp
+    if (isSystemAdmin(actor)) {
+      await db.user.update({
+        where: { id: actor.id },
+        data: {
+          ...(payload.gender !== undefined ? { gender: payload.gender } : {}),
+          ...(payload.dateOfBirth !== undefined
+            ? {
+                dateOfBirth: payload.dateOfBirth
+                  ? new Date(`${payload.dateOfBirth}T00:00:00.000Z`)
+                  : null,
+              }
+            : {}),
+          ...(payload.placeOfBirth !== undefined
+            ? { placeOfBirth: payload.placeOfBirth }
+            : {}),
+          ...(payload.hometown !== undefined
+            ? { hometown: payload.hometown }
+            : {}),
+          ...(payload.residenceAddress !== undefined
+            ? { residenceAddress: payload.residenceAddress }
+            : {}),
+          ...(payload.avatarUrl !== undefined
+            ? { avatarUrl: payload.avatarUrl }
+            : {}),
+        },
+      });
+
+      revalidatePath("/", "layout");
+      revalidatePath("/admin/organization");
+      return {
+        success: true,
+        message: isEn
+          ? "Profile updated successfully."
+          : "Đã cập nhật hồ sơ cá nhân thành công.",
+      };
+    }
+
+    // Nhân sự khác (NV, TN, TP, PGĐ, GĐ) gửi đề xuất chờ ADMIN duyệt
+    await db.adminChangeRequest.create({
+      data: {
+        requesterId: actor.id,
+        changeType: AdminChangeType.UPDATE_MY_PROFILE,
+        summary: `Cập nhật hồ sơ cá nhân (${actor.name} · ${actor.employeeCode}): ${changedLabels.join(", ")}`,
+        payload: {
+          userId: actor.id,
+          ...payload,
+        },
+      },
+    });
+
+    revalidatePath("/", "layout");
+    revalidatePath("/admin/approvals");
+
+    return {
+      success: true,
+      message: isEn
+        ? "Profile update submitted. Waiting for System Admin approval to take effect."
+        : "Đã gửi đề xuất cập nhật hồ sơ cá nhân. Thay đổi sẽ hiển thị đồng bộ sau khi Quản trị hệ thống (ADMIN) phê duyệt.",
+    };
+  } catch (error) {
+    console.error("Lỗi cập nhật hồ sơ cá nhân:", error);
+    return {
+      success: false,
+      error: isEn
+        ? "Unable to submit profile update right now."
+        : "Không thể gửi yêu cầu cập nhật hồ sơ lúc này.",
     };
   }
 }

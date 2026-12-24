@@ -5,9 +5,33 @@ const globalForPrisma = globalThis as unknown as {
   prismaUrl: string | undefined;
 };
 
-const currentUrl = process.env.DATABASE_URL;
+/**
+ * Bổ sung connect_timeout & pool_timeout (30s) cho Neon Serverless khi database
+ * vừa tỉnh dậy sau trạng thái nghỉ (cold-start) để tránh lỗi timeout 10s mặc định.
+ */
+function buildConnectionUrl(rawUrl: string | undefined): string | undefined {
+  if (!rawUrl) return undefined;
+  try {
+    const parsed = new URL(rawUrl);
+    if (!parsed.searchParams.has("connect_timeout")) {
+      parsed.searchParams.set("connect_timeout", "30");
+    }
+    if (!parsed.searchParams.has("pool_timeout")) {
+      parsed.searchParams.set("pool_timeout", "30");
+    }
+    return parsed.toString();
+  } catch {
+    return rawUrl;
+  }
+}
+
+const currentUrl = buildConnectionUrl(process.env.DATABASE_URL);
 
 function createPrismaClient() {
+  if (globalForPrisma.prisma && globalForPrisma.prismaUrl !== currentUrl) {
+    globalForPrisma.prisma.$disconnect().catch(() => {});
+  }
+
   const client = new PrismaClient({
     datasources: currentUrl ? { db: { url: currentUrl } } : undefined,
     log: [

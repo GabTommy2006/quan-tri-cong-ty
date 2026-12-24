@@ -1,5 +1,8 @@
 import { db } from "@/lib/db";
-import type { UserWithOrgContext } from "../types";
+import {
+  SAFE_USER_WITH_ORG_SELECT,
+  type UserWithOrgContext,
+} from "../types";
 
 export async function getUserWithContextById(
   userId: string
@@ -9,10 +12,7 @@ export async function getUserWithContextById(
       id: userId,
       isActive: true,
     },
-    include: {
-      role: true,
-      department: true,
-    },
+    select: SAFE_USER_WITH_ORG_SELECT,
   });
 }
 
@@ -21,10 +21,7 @@ export async function getAllActiveUsers(): Promise<UserWithOrgContext[]> {
     where: {
       isActive: true,
     },
-    include: {
-      role: true,
-      department: true,
-    },
+    select: SAFE_USER_WITH_ORG_SELECT,
     orderBy: [
       { department: { code: "desc" } },
       { role: { level: "asc" } },
@@ -45,6 +42,12 @@ export async function getOrganizationAdminData() {
         employeeCode: true,
         name: true,
         email: true,
+        gender: true,
+        dateOfBirth: true,
+        placeOfBirth: true,
+        hometown: true,
+        residenceAddress: true,
+        avatarUrl: true,
         isActive: true,
         departmentId: true,
         roleId: true,
@@ -53,6 +56,18 @@ export async function getOrganizationAdminData() {
         },
         role: {
           select: { id: true, code: true, name: true, level: true },
+        },
+        leaveRequests: {
+          where: { status: "APPROVED" },
+          select: {
+            id: true,
+            leaveType: true,
+            startDate: true,
+            endDate: true,
+            totalDays: true,
+          },
+          orderBy: { startDate: "desc" },
+          take: 10,
         },
       },
       orderBy: [

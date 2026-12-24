@@ -66,6 +66,26 @@ export const updateRoleSchema = z.object({
   description: z.string().trim().max(250).optional().nullable(),
 });
 
+const GENDER_OPTIONAL = z
+  .union([z.enum(["MALE", "FEMALE"]), z.literal("")])
+  .optional()
+  .nullable();
+
+const ISO_DATE_OPTIONAL = z
+  .string()
+  .trim()
+  .refine(
+    (val) => {
+      if (!val) return true;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(val)) return false;
+      const d = new Date(`${val}T00:00:00.000Z`);
+      return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === val;
+    },
+    { message: "Ngày sinh không hợp lệ (định dạng YYYY-MM-DD)." }
+  )
+  .optional()
+  .nullable();
+
 export const createUserSchema = z.object({
   employeeCode: z
     .string()
@@ -88,6 +108,11 @@ export const createUserSchema = z.object({
     .max(100, "Mật khẩu tối đa 100 ký tự."),
   departmentId: z.string().min(1, "Vui lòng chọn phòng ban."),
   roleId: z.string().min(1, "Vui lòng chọn chức vụ."),
+  gender: GENDER_OPTIONAL,
+  dateOfBirth: ISO_DATE_OPTIONAL,
+  placeOfBirth: z.string().trim().max(120, "Nơi sinh tối đa 120 ký tự.").optional().nullable(),
+  hometown: z.string().trim().max(120, "Quê quán tối đa 120 ký tự.").optional().nullable(),
+  residenceAddress: z.string().trim().max(250, "Nơi cư trú tối đa 250 ký tự.").optional().nullable(),
 });
 
 export const updateUserAssignmentSchema = z.object({
@@ -99,6 +124,11 @@ export const updateUserAssignmentSchema = z.object({
     .max(100, "Họ tên tối đa 100 ký tự."),
   departmentId: z.string().min(1, "Vui lòng chọn phòng ban."),
   roleId: z.string().min(1, "Vui lòng chọn chức vụ."),
+  gender: GENDER_OPTIONAL,
+  dateOfBirth: ISO_DATE_OPTIONAL,
+  placeOfBirth: z.string().trim().max(120, "Nơi sinh tối đa 120 ký tự.").optional().nullable(),
+  hometown: z.string().trim().max(120, "Quê quán tối đa 120 ký tự.").optional().nullable(),
+  residenceAddress: z.string().trim().max(250, "Nơi cư trú tối đa 250 ký tự.").optional().nullable(),
 });
 
 export const toggleUserActiveSchema = z.object({

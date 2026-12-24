@@ -64,7 +64,7 @@ export function LeaveTypeBadge({
   const t = getMessages(lang);
 
   return (
-    <span className="inline-flex items-center rounded-lg bg-teal-50 px-3 py-1 text-xs font-bold text-teal-700 dark:bg-[#134E4A]/50 dark:text-teal-300">
+    <span className="inline-flex items-center rounded-lg bg-teal-50 px-3 py-1 text-xs font-bold text-teal-700 dark:bg-brand-deep/50 dark:text-teal-300">
       {t.leaveTypes[leaveType]}
     </span>
   );

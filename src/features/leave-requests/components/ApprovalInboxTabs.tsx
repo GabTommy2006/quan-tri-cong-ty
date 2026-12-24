@@ -74,8 +74,8 @@ export function ApprovalInboxTabs({
           className={cn(
             "inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-all duration-150",
             activeTab === "PENDING"
-              ? "bg-[#18181B] text-white shadow-sm hover:bg-[#0F766E] dark:bg-[#0F766E] dark:hover:bg-[#0D9488]"
-              : "bg-white/85 text-slate-700 hover:bg-[#CCFBF1] hover:text-[#0F766E] dark:bg-[#191918] dark:text-slate-300 dark:hover:bg-[#134E4A]/50 dark:hover:text-white"
+              ? "bg-surface-ink text-white shadow-sm hover:bg-brand dark:bg-brand dark:hover:bg-brand-hover"
+              : "bg-white/85 text-slate-700 hover:bg-brand-tint hover:text-brand dark:bg-surface-darkCard dark:text-slate-300 dark:hover:bg-brand-deep/50 dark:hover:text-white"
           )}
         >
           <span>{t.approvals.pendingTab}</span>
@@ -84,7 +84,7 @@ export function ApprovalInboxTabs({
               "tabular-nums rounded-full px-2 py-0.5 text-xs",
               activeTab === "PENDING"
                 ? "bg-white/20 text-white"
-                : "bg-teal-100 text-teal-700 dark:bg-[#134E4A]/60 dark:text-teal-200"
+                : "bg-teal-100 text-teal-700 dark:bg-brand-deep/60 dark:text-teal-200"
             )}
           >
             {pendingRequests.length}
@@ -98,8 +98,8 @@ export function ApprovalInboxTabs({
             className={cn(
               "inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-all duration-150",
               activeTab === "OVERRIDE"
-                ? "bg-[#18181B] text-white shadow-sm hover:bg-[#0F766E] dark:bg-[#0F766E] dark:hover:bg-[#0D9488]"
-                : "bg-white/85 text-slate-700 hover:bg-[#CCFBF1] hover:text-[#0F766E] dark:bg-[#191918] dark:text-slate-300 dark:hover:bg-[#134E4A]/50 dark:hover:text-white"
+                ? "bg-surface-ink text-white shadow-sm hover:bg-brand dark:bg-brand dark:hover:bg-brand-hover"
+                : "bg-white/85 text-slate-700 hover:bg-brand-tint hover:text-brand dark:bg-surface-darkCard dark:text-slate-300 dark:hover:bg-brand-deep/50 dark:hover:text-white"
             )}
           >
             <ShieldAlert className="h-4 w-4" />
@@ -123,8 +123,8 @@ export function ApprovalInboxTabs({
           className={cn(
             "inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-all duration-150",
             activeTab === "HISTORY"
-              ? "bg-[#18181B] text-white shadow-sm hover:bg-[#0F766E] dark:bg-[#0F766E] dark:hover:bg-[#0D9488]"
-              : "bg-white/85 text-slate-700 hover:bg-[#CCFBF1] hover:text-[#0F766E] dark:bg-[#191918] dark:text-slate-300 dark:hover:bg-[#134E4A]/50 dark:hover:text-white"
+              ? "bg-surface-ink text-white shadow-sm hover:bg-brand dark:bg-brand dark:hover:bg-brand-hover"
+              : "bg-white/85 text-slate-700 hover:bg-brand-tint hover:text-brand dark:bg-surface-darkCard dark:text-slate-300 dark:hover:bg-brand-deep/50 dark:hover:text-white"
           )}
         >
           <span>{t.approvals.historyTab}</span>
@@ -165,7 +165,7 @@ export function ApprovalInboxTabs({
                 >
                   <div className="flex flex-wrap items-center justify-between gap-4">
                     <div className="flex items-center gap-3.5">
-                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#18181B] text-sm font-bold text-white dark:bg-[#0F766E]">
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-surface-ink text-sm font-bold text-white dark:bg-brand">
                         {getInitials(req.requester.name)}
                       </div>
                       <div>
@@ -192,7 +192,7 @@ export function ApprovalInboxTabs({
                       <LeaveTypeBadge leaveType={req.leaveType} lang={lang} />
                       <Link
                         href={`/requests/${req.id}`}
-                        className="inline-flex items-center gap-1 rounded-xl bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-[#CCFBF1] hover:text-[#0F766E] dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-[#134E4A]/60 dark:hover:text-white"
+                        className="inline-flex items-center gap-1 rounded-xl bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-brand-tint hover:text-brand dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-brand-deep/60 dark:hover:text-white"
                       >
                         <span>{t.approvals.detailLink}</span>
                         <ChevronRight className="h-3.5 w-3.5" />
@@ -205,7 +205,7 @@ export function ApprovalInboxTabs({
                       <p className="tabular-nums text-xl font-bold text-slate-950 dark:text-white">
                         {formatDateRangeVi(req.startDate, req.endDate)}
                       </p>
-                      <span className="tabular-nums rounded-xl bg-teal-50 px-3 py-1 text-sm font-bold text-teal-700 dark:bg-[#134E4A]/50 dark:text-teal-300">
+                      <span className="tabular-nums rounded-xl bg-teal-50 px-3 py-1 text-sm font-bold text-teal-700 dark:bg-brand-deep/50 dark:text-teal-300">
                         {req.totalDays} {t.requests.daysUnit}
                       </span>
                     </div>
@@ -292,7 +292,7 @@ export function ApprovalInboxTabs({
                       <p className="tabular-nums text-lg font-bold text-slate-900 dark:text-white">
                         {formatDateRangeVi(req.startDate, req.endDate)}
                       </p>
-                      <span className="tabular-nums rounded-lg bg-teal-50 px-2.5 py-0.5 text-xs font-bold text-teal-700 dark:bg-[#134E4A]/50 dark:text-teal-300">
+                      <span className="tabular-nums rounded-lg bg-teal-50 px-2.5 py-0.5 text-xs font-bold text-teal-700 dark:bg-brand-deep/50 dark:text-teal-300">
                         {req.totalDays} {t.requests.daysUnit}
                       </span>
                     </div>
@@ -314,7 +314,7 @@ export function ApprovalInboxTabs({
 
                   <div className="mt-5 flex items-center justify-between border-t border-slate-200/70 pt-4 dark:border-slate-800">
                     <ApprovalStepperCompact steps={req.approvalSteps} />
-                    <span className="inline-flex items-center gap-1 text-xs font-bold text-[#0F766E] dark:text-teal-400">
+                    <span className="inline-flex items-center gap-1 text-xs font-bold text-brand dark:text-teal-400">
                       <span>{t.approvals.overrideActionLink}</span>
                       <ChevronRight className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-1" />
                     </span>

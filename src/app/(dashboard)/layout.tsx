@@ -13,9 +13,13 @@ import {
   translateDepartmentName,
   translateRoleName,
 } from "@/lib/i18n";
-import { getPendingApprovalCountForUser } from "@/features/leave-requests/server/queries";
+import {
+  getApprovedLeaveHistoryForUser,
+  getPendingApprovalCountForUser,
+} from "@/features/leave-requests/server/queries";
+import { getPendingAdminChangeCount } from "@/features/admin-approvals/server/queries";
 import { LogoutButton } from "@/features/auth/components/LogoutButton";
-import { ChangePasswordButton } from "@/features/auth/components/ChangePasswordButton";
+import { MyProfileButton } from "@/features/auth/components/MyProfileButton";
 import { DashboardNav } from "@/components/layout/DashboardNav";
 import { PreferencesToggle } from "@/components/layout/PreferencesToggle";
 import { DatabaseSetupNotice } from "@/components/layout/DatabaseSetupNotice";
@@ -33,21 +37,38 @@ export default async function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const { theme, lang } = await getUserPreferences();
-  const t = getMessages(lang);
-
   let currentUser = null;
   let pendingApprovalCount = 0;
+  let pendingAdminChangeCount = 0;
+  let approvedLeaves: Awaited<
+    ReturnType<typeof getApprovedLeaveHistoryForUser>
+  > = [];
+
+  const prefsPromise = getUserPreferences();
 
   try {
     currentUser = await getCurrentUser();
-    if (currentUser && canUserApproveRequests(currentUser)) {
-      pendingApprovalCount = await getPendingApprovalCountForUser(currentUser);
+    if (currentUser) {
+      const [leaves, approvalCount, adminCount] = await Promise.all([
+        getApprovedLeaveHistoryForUser(currentUser.id),
+        canUserApproveRequests(currentUser)
+          ? getPendingApprovalCountForUser(currentUser)
+          : Promise.resolve(0),
+        isSystemAdmin(currentUser)
+          ? getPendingAdminChangeCount()
+          : Promise.resolve(0),
+      ]);
+      approvedLeaves = leaves;
+      pendingApprovalCount = approvalCount;
+      pendingAdminChangeCount = adminCount;
     }
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     return <DatabaseSetupNotice reason="CONNECTION_FAILED" detail={message} />;
   }
+
+  const { theme, lang } = await prefsPromise;
+  const t = getMessages(lang);
 
   if (!currentUser) {
     redirect("/login");
@@ -61,11 +82,11 @@ export default async function DashboardLayout({
   return (
     <div className="min-h-screen lg:flex">
       {/* Thanh Sidebar cố định sát mép trái */}
-      <aside className="sticky top-0 z-30 flex flex-col justify-between border-b border-slate-200/70 bg-white/80 px-5 py-4 backdrop-blur-2xl transition-colors duration-200 dark:border-slate-800 dark:bg-[#18181B]/85 lg:fixed lg:inset-y-0 lg:left-0 lg:w-72 lg:border-b-0 lg:border-r lg:px-6 lg:py-7">
+      <aside className="sticky top-0 z-30 flex flex-col justify-between border-b border-slate-200/70 bg-white/95 px-5 py-4 backdrop-blur-md transition-colors duration-200 dark:border-slate-800 dark:bg-surface-ink/95 lg:fixed lg:inset-y-0 lg:left-0 lg:w-72 lg:border-b-0 lg:border-r lg:px-6 lg:py-7">
         <div className="flex items-center justify-between gap-4 lg:block lg:space-y-7">
           <div className="flex items-center justify-between gap-2 px-1">
             <div className="flex items-center gap-3.5">
-              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#18181B] text-white shadow-md shadow-slate-900/15 dark:bg-[#0F766E]">
+              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-surface-ink text-white shadow-md shadow-slate-900/15 dark:bg-brand">
                 <Layers className="h-5 w-5" />
               </div>
               <div>
@@ -90,6 +111,7 @@ export default async function DashboardLayout({
               canMonitor={canMonitor}
               canManageOrg={canManageOrg}
               pendingApprovalCount={pendingApprovalCount}
+              pendingAdminChangeCount={pendingAdminChangeCount}
               lang={lang}
             />
             <div className="flex items-center gap-2 lg:hidden">
@@ -101,10 +123,19 @@ export default async function DashboardLayout({
 
         {/* Thẻ tài khoản đang đăng nhập & nút Đăng xuất (Desktop) */}
         <div className="hidden lg:block">
-          <div className="space-y-3 rounded-2xl border border-slate-200/80 bg-white/90 p-4 shadow-sm dark:border-slate-800 dark:bg-[#191918]">
+          <div className="space-y-3 rounded-2xl border border-slate-200/80 bg-white/90 p-4 shadow-sm dark:border-slate-800 dark:bg-surface-darkCard">
             <div className="flex items-center gap-3.5">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#0F766E] text-sm font-bold text-white">
-                {getInitials(currentUser.name)}
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-brand text-sm font-bold text-white">
+                {currentUser.avatarUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={currentUser.avatarUrl}
+                    alt={currentUser.name}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  getInitials(currentUser.name)
+                )}
               </div>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[15px] font-bold text-slate-950 dark:text-white">
@@ -121,7 +152,7 @@ export default async function DashboardLayout({
               </div>
             </div>
 
-            <div className="flex items-center justify-between rounded-xl bg-teal-50/80 px-3 py-1.5 text-xs dark:bg-[#134E4A]/40">
+            <div className="flex items-center justify-between rounded-xl bg-teal-50/80 px-3 py-1.5 text-xs dark:bg-brand-deep/40">
               <span className="text-slate-600 dark:text-slate-300">
                 {t.nav.roleLabel}
               </span>
@@ -135,7 +166,31 @@ export default async function DashboardLayout({
             </div>
 
             <div className="space-y-2">
-              <ChangePasswordButton lang={lang} />
+              <MyProfileButton
+                user={{
+                  id: currentUser.id,
+                  employeeCode: currentUser.employeeCode,
+                  name: currentUser.name,
+                  email: currentUser.email,
+                  gender: currentUser.gender,
+                  dateOfBirth: currentUser.dateOfBirth,
+                  placeOfBirth: currentUser.placeOfBirth,
+                  hometown: currentUser.hometown,
+                  residenceAddress: currentUser.residenceAddress,
+                  avatarUrl: currentUser.avatarUrl,
+                  department: {
+                    code: currentUser.department.code,
+                    name: currentUser.department.name,
+                  },
+                  role: {
+                    code: currentUser.role.code,
+                    name: currentUser.role.name,
+                    level: currentUser.role.level,
+                  },
+                }}
+                approvedLeaves={approvedLeaves}
+                lang={lang}
+              />
               <LogoutButton lang={lang} />
             </div>
           </div>
@@ -143,8 +198,8 @@ export default async function DashboardLayout({
       </aside>
 
       {/* Khu vực nội dung chính */}
-      <main className="flex-1 px-5 py-7 sm:px-8 lg:ml-72 lg:px-12 lg:py-10">
-        <div className="mx-auto max-w-7xl">{children}</div>
+      <main className="flex-1 px-4 py-6 sm:px-6 lg:ml-72 lg:px-8 lg:py-8">
+        <div className="mx-auto w-full max-w-[1600px]">{children}</div>
       </main>
     </div>
   );

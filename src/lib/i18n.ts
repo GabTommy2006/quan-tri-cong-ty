@@ -17,6 +17,8 @@ export interface Messages {
     monitor: string;
     organization: string;
     workflows: string;
+    adminApprovals: string;
+    myAdminProposals: string;
     adminSection: string;
     myRequests: string;
     newRequest: string;
@@ -40,8 +42,10 @@ export interface Messages {
     scopeCompanyWide: string;
     noActiveUsersWarning: string;
     levelOrderWarning: string;
+    versionRuleNotice: string;
     flowPreview: string;
     publishButton: string;
+    proposePublishButton: string;
     publishing: string;
     historyHeading: string;
     activeBadge: string;
@@ -49,6 +53,7 @@ export interface Messages {
     requestCount: string;
     useAsDraft: string;
     activateButton: string;
+    proposeActivateButton: string;
     moveUp: string;
     moveDown: string;
     removeStep: string;
@@ -80,6 +85,24 @@ export interface Messages {
       newPasswordPlaceholder: string;
       confirmReset: string;
       cancelReset: string;
+      coreGroupHeading: string;
+      regularGroupHeading: string;
+      gender: string;
+      genderOptions: {
+        MALE: string;
+        FEMALE: string;
+      };
+      dateOfBirth: string;
+      placeOfBirth: string;
+      hometown: string;
+      residenceAddress: string;
+      personalSection: string;
+      orgSection: string;
+      editProfile: string;
+      viewProfile: string;
+      proposeChanges: string;
+      proposeCreate: string;
+      notProvided: string;
     };
     departments: {
       addHeading: string;
@@ -101,8 +124,35 @@ export interface Messages {
       createButton: string;
       saveButton: string;
       systemTag: string;
+      lockedTag: string;
+      adminOnlyTag: string;
+      coreGroupHeading: string;
+      regularGroupHeading: string;
     };
     saving: string;
+  };
+  adminApprovals: {
+    adminTitle: string;
+    directorTitle: string;
+    proposalModeBanner: string;
+    empty: string;
+    notePlaceholder: string;
+    rejectPlaceholder: string;
+    approveButton: string;
+    rejectButton: string;
+    confirmReject: string;
+    reviewedBy: string;
+    filters: {
+      ALL: string;
+      PENDING: string;
+      APPROVED: string;
+      REJECTED: string;
+    };
+    statuses: {
+      PENDING: string;
+      APPROVED: string;
+      REJECTED: string;
+    };
   };
   password: {
     openButton: string;
@@ -114,11 +164,36 @@ export interface Messages {
     closeButton: string;
     mismatchError: string;
   };
+  myProfile: {
+    openButton: string;
+    modalTitle: string;
+    addAvatar: string;
+    changeAvatar: string;
+    avatarPendingTag: string;
+    cancelAvatar: string;
+    editToggle: string;
+    cancelEdit: string;
+    submitProposal: string;
+    saveDirect: string;
+    submitAvatarOnly: string;
+    approvalNotice: string;
+    bodReadOnlyNotice: string;
+    avatarError: string;
+  };
   monitor: {
     title: string;
     allDepartments: string;
     empty: string;
     currentlyAt: string;
+    recent30Days: string;
+    allTime: string;
+    archivedNotice: (count: number) => string;
+    calendarHeading: string;
+    calendarPersonalHeading: string;
+    calendarEmptyMonth: string;
+    leaveHistoryTab: string;
+    approvedDaysThisYear: string;
+    noApprovedLeaves: string;
     stats: {
       total: string;
       pending: string;
@@ -188,9 +263,14 @@ export interface Messages {
     overrideApproveButton: string;
     overrideRejectButton: string;
     timelineHeading: string;
+    workflowVersionLabel: string;
     stepPrefix: string;
     assigneePrefix: string;
     cancelButton: string;
+    editButton: string;
+    editModalTitle: string;
+    saveEditButton: string;
+    resubmitButton: string;
     confirmCancelPrompt: string;
     keepButton: string;
     confirmCancelButton: string;
@@ -238,6 +318,8 @@ const VI_MESSAGES: Messages = {
     monitor: "Giám sát công ty",
     organization: "Tổ chức & Nhân sự",
     workflows: "Quy trình duyệt",
+    adminApprovals: "Duyệt thay đổi",
+    myAdminProposals: "Đề xuất đã gửi",
     adminSection: "Quản trị hệ thống",
     myRequests: "Đơn của tôi",
     newRequest: "Tạo đơn mới",
@@ -261,15 +343,18 @@ const VI_MESSAGES: Messages = {
     scopeCompanyWide: "Toàn công ty",
     noActiveUsersWarning: "Chưa có nhân sự đang hoạt động ở chức vụ này",
     levelOrderWarning: "Lưu ý: Cấp bậc (Level) của các bước không tăng dần — tính năng duyệt vượt quyền có thể hoạt động khác dự kiến.",
+    versionRuleNotice: "Quy tắc áp dụng: Phiên bản mới chỉ áp dụng cho các đơn nộp sau thời điểm phát hành; các đơn cũ và đang chờ duyệt vẫn giữ nguyên phiên bản tại thời điểm nộp.",
     flowPreview: "Luồng dự kiến",
     publishButton: "Phát hành phiên bản",
-    publishing: "Đang phát hành...",
+    proposePublishButton: "Gửi đề xuất phát hành",
+    publishing: "Đang xử lý...",
     historyHeading: "Lịch sử phiên bản",
     activeBadge: "Đang kích hoạt",
     inactiveBadge: "Lưu trữ",
     requestCount: "đơn đã gắn",
     useAsDraft: "Nạp vào trình thiết kế",
     activateButton: "Kích hoạt lại",
+    proposeActivateButton: "Đề xuất kích hoạt lại",
     moveUp: "Đưa lên",
     moveDown: "Đưa xuống",
     removeStep: "Xóa bước",
@@ -301,6 +386,24 @@ const VI_MESSAGES: Messages = {
       newPasswordPlaceholder: "Nhập mật khẩu mới (tối thiểu 6 ký tự)...",
       confirmReset: "Cập nhật MK",
       cancelReset: "Hủy",
+      coreGroupHeading: "Quản trị & Lãnh đạo cấp cao (Cố định vai trò)",
+      regularGroupHeading: "Nhân sự & Quản lý cấp phòng ban",
+      gender: "Giới tính",
+      genderOptions: {
+        MALE: "Nam",
+        FEMALE: "Nữ",
+      },
+      dateOfBirth: "Ngày tháng năm sinh",
+      placeOfBirth: "Nơi sinh",
+      hometown: "Quê quán",
+      residenceAddress: "Nơi cư trú",
+      personalSection: "Thông tin cá nhân",
+      orgSection: "Cơ cấu & Tài khoản",
+      editProfile: "Hồ sơ & Sửa",
+      viewProfile: "Xem hồ sơ",
+      proposeChanges: "Gửi đề xuất lưu",
+      proposeCreate: "Gửi đề xuất tạo",
+      notProvided: "Chưa cập nhật",
     },
     departments: {
       addHeading: "Thêm phòng ban mới",
@@ -322,8 +425,36 @@ const VI_MESSAGES: Messages = {
       createButton: "Tạo chức vụ",
       saveButton: "Lưu",
       systemTag: "Hệ thống",
+      lockedTag: "Cố định",
+      adminOnlyTag: "Chỉ Admin",
+      coreGroupHeading: "Chức vụ trọng yếu (Khóa cố định)",
+      regularGroupHeading: "Chức vụ vận hành & tùy chỉnh",
     },
     saving: "Đang lưu...",
+  },
+  adminApprovals: {
+    adminTitle: "Duyệt đề xuất thay đổi",
+    directorTitle: "Đề xuất thay đổi đã gửi",
+    proposalModeBanner:
+      "Chế độ đề xuất: Mọi thay đổi của bạn sẽ được gửi tới Quản trị hệ thống (ADMIN) phê duyệt trước khi áp dụng.",
+    empty: "Chưa có đề xuất thay đổi nào.",
+    notePlaceholder: "Ghi chú phê duyệt (không bắt buộc)...",
+    rejectPlaceholder: "Nhập lý do từ chối (tối thiểu 3 ký tự)...",
+    approveButton: "Phê duyệt & Áp dụng",
+    rejectButton: "Từ chối",
+    confirmReject: "Xác nhận từ chối",
+    reviewedBy: "Xử lý bởi",
+    filters: {
+      ALL: "Tất cả",
+      PENDING: "Chờ duyệt",
+      APPROVED: "Đã áp dụng",
+      REJECTED: "Từ chối",
+    },
+    statuses: {
+      PENDING: "Chờ Admin duyệt",
+      APPROVED: "Đã áp dụng",
+      REJECTED: "Bị từ chối",
+    },
   },
   password: {
     openButton: "Đổi mật khẩu",
@@ -335,11 +466,38 @@ const VI_MESSAGES: Messages = {
     closeButton: "Đóng",
     mismatchError: "Mật khẩu nhập lại không khớp.",
   },
+  myProfile: {
+    openButton: "Thông tin cá nhân",
+    modalTitle: "Hồ sơ cá nhân",
+    addAvatar: "Thêm ảnh đại diện",
+    changeAvatar: "Đổi ảnh đại diện",
+    avatarPendingTag: "Ảnh mới · chờ duyệt",
+    cancelAvatar: "Bỏ chọn ảnh",
+    editToggle: "Chỉnh sửa thông tin",
+    cancelEdit: "Hủy sửa",
+    submitProposal: "Gửi Admin xét duyệt",
+    saveDirect: "Lưu hồ sơ",
+    submitAvatarOnly: "Gửi Admin duyệt ảnh đại diện",
+    approvalNotice:
+      "Thay đổi thông tin cá nhân và ảnh đại diện sẽ được gửi tới Quản trị hệ thống (ADMIN) xét duyệt trước khi hiển thị đồng bộ.",
+    bodReadOnlyNotice:
+      "Thông tin cá nhân của Ban Giám đốc do Quản trị hệ thống (ADMIN) quản lý. Bạn vẫn có thể gửi đề xuất thay đổi ảnh đại diện.",
+    avatarError: "Không thể đọc tệp ảnh. Vui lòng chọn ảnh JPG, PNG hoặc WebP.",
+  },
   monitor: {
     title: "Giám sát toàn công ty",
     allDepartments: "Tất cả phòng ban",
     empty: "Chưa có đơn nghỉ phép nào phù hợp bộ lọc.",
     currentlyAt: "Đang ở:",
+    recent30Days: "30 ngày gần nhất",
+    allTime: "Tất cả thời gian",
+    archivedNotice: (count) => `${count} đơn cũ hơn 30 ngày đang lưu ở Lịch bên dưới`,
+    calendarHeading: "Lịch nghỉ phép toàn công ty",
+    calendarPersonalHeading: "Lịch nghỉ phép của tôi",
+    calendarEmptyMonth: "Không có lịch nghỉ nào trong tháng này.",
+    leaveHistoryTab: "Lịch sử nghỉ",
+    approvedDaysThisYear: "Đã nghỉ năm nay",
+    noApprovedLeaves: "Chưa có đợt nghỉ phép nào được phê duyệt.",
     stats: {
       total: "Tổng số đơn",
       pending: "Đang chờ duyệt",
@@ -418,9 +576,14 @@ const VI_MESSAGES: Messages = {
     overrideApproveButton: "Phê duyệt vượt quyền",
     overrideRejectButton: "Từ chối vượt quyền",
     timelineHeading: "Tiến trình phê duyệt",
+    workflowVersionLabel: "Quy trình",
     stepPrefix: "Bước",
     assigneePrefix: "Phụ trách:",
     cancelButton: "Hủy đơn",
+    editButton: "Chỉnh sửa đơn",
+    editModalTitle: "Chỉnh sửa đơn nghỉ phép",
+    saveEditButton: "Lưu thay đổi",
+    resubmitButton: "Dùng mẫu này nộp lại",
     confirmCancelPrompt: "Xác nhận hủy đơn này?",
     keepButton: "Không",
     confirmCancelButton: "Đồng ý hủy",
@@ -499,6 +662,8 @@ const EN_MESSAGES: Messages = {
     monitor: "Company Monitor",
     organization: "Organization",
     workflows: "Workflows",
+    adminApprovals: "Change Approvals",
+    myAdminProposals: "My Proposals",
     adminSection: "Administration",
     myRequests: "My Requests",
     newRequest: "New Request",
@@ -522,15 +687,18 @@ const EN_MESSAGES: Messages = {
     scopeCompanyWide: "Company-wide",
     noActiveUsersWarning: "No active employees assigned to this role",
     levelOrderWarning: "Note: Step hierarchy levels are not strictly increasing — override approval may behave unexpectedly.",
+    versionRuleNotice: "Versioning rule: Newly published versions apply only to future requests submitted after publishing; existing and pending requests remain on their original version.",
     flowPreview: "Preview flow",
     publishButton: "Publish version",
-    publishing: "Publishing...",
+    proposePublishButton: "Propose version",
+    publishing: "Processing...",
     historyHeading: "Version history",
     activeBadge: "Active",
     inactiveBadge: "Archived",
     requestCount: "linked requests",
     useAsDraft: "Load into builder",
     activateButton: "Activate",
+    proposeActivateButton: "Propose activate",
     moveUp: "Move up",
     moveDown: "Move down",
     removeStep: "Remove step",
@@ -562,6 +730,24 @@ const EN_MESSAGES: Messages = {
       newPasswordPlaceholder: "New password (min 6 chars)...",
       confirmReset: "Set password",
       cancelReset: "Cancel",
+      coreGroupHeading: "Core Admin & Executive Accounts (Locked roles)",
+      regularGroupHeading: "Department Managers & Staff",
+      gender: "Gender",
+      genderOptions: {
+        MALE: "Male",
+        FEMALE: "Female",
+      },
+      dateOfBirth: "Date of birth",
+      placeOfBirth: "Place of birth",
+      hometown: "Hometown",
+      residenceAddress: "Residence address",
+      personalSection: "Personal information",
+      orgSection: "Organization & Account",
+      editProfile: "Profile & Edit",
+      viewProfile: "View profile",
+      proposeChanges: "Propose changes",
+      proposeCreate: "Propose account",
+      notProvided: "Not provided",
     },
     departments: {
       addHeading: "Add new department",
@@ -583,8 +769,36 @@ const EN_MESSAGES: Messages = {
       createButton: "Create role",
       saveButton: "Save",
       systemTag: "System",
+      lockedTag: "Locked",
+      adminOnlyTag: "Admin only",
+      coreGroupHeading: "Core Critical Roles (Locked)",
+      regularGroupHeading: "Operational & Custom Roles",
     },
     saving: "Saving...",
+  },
+  adminApprovals: {
+    adminTitle: "Admin Change Approvals",
+    directorTitle: "Submitted Change Proposals",
+    proposalModeBanner:
+      "Proposal mode: Your changes will be sent to System Admin (ADMIN) for approval before taking effect.",
+    empty: "No change proposals found.",
+    notePlaceholder: "Approval note (optional)...",
+    rejectPlaceholder: "Enter rejection reason (min 3 characters)...",
+    approveButton: "Approve & Apply",
+    rejectButton: "Reject",
+    confirmReject: "Confirm reject",
+    reviewedBy: "Reviewed by",
+    filters: {
+      ALL: "All",
+      PENDING: "Pending",
+      APPROVED: "Applied",
+      REJECTED: "Rejected",
+    },
+    statuses: {
+      PENDING: "Awaiting Admin",
+      APPROVED: "Applied",
+      REJECTED: "Rejected",
+    },
   },
   password: {
     openButton: "Change password",
@@ -596,11 +810,38 @@ const EN_MESSAGES: Messages = {
     closeButton: "Close",
     mismatchError: "Passwords do not match.",
   },
+  myProfile: {
+    openButton: "Personal Info",
+    modalTitle: "Personal Profile",
+    addAvatar: "Add profile photo",
+    changeAvatar: "Change photo",
+    avatarPendingTag: "New photo · pending",
+    cancelAvatar: "Discard photo",
+    editToggle: "Edit personal info",
+    cancelEdit: "Cancel edit",
+    submitProposal: "Submit for Admin approval",
+    saveDirect: "Save profile",
+    submitAvatarOnly: "Submit photo for Admin approval",
+    approvalNotice:
+      "Personal info and profile photo changes require System Admin (ADMIN) approval before syncing across the portal.",
+    bodReadOnlyNotice:
+      "Board of Directors personal details are managed by System Admin (ADMIN). You can still submit a profile photo update.",
+    avatarError: "Could not read image file. Please select JPG, PNG, or WebP.",
+  },
   monitor: {
     title: "Company Monitor",
     allDepartments: "All departments",
     empty: "No leave requests match your filters.",
     currentlyAt: "Currently at:",
+    recent30Days: "Last 30 days",
+    allTime: "All time",
+    archivedNotice: (count) => `${count} older request(s) archived in the Calendar below`,
+    calendarHeading: "Company Leave Calendar",
+    calendarPersonalHeading: "My Leave Calendar",
+    calendarEmptyMonth: "No leave scheduled in this month.",
+    leaveHistoryTab: "Leave History",
+    approvedDaysThisYear: "Approved days this year",
+    noApprovedLeaves: "No approved leave requests yet.",
     stats: {
       total: "Total requests",
       pending: "In progress",
@@ -679,9 +920,14 @@ const EN_MESSAGES: Messages = {
     overrideApproveButton: "Override Approve",
     overrideRejectButton: "Override Reject",
     timelineHeading: "Approval Timeline",
+    workflowVersionLabel: "Workflow",
     stepPrefix: "Step",
     assigneePrefix: "Assigned to:",
     cancelButton: "Cancel request",
+    editButton: "Edit request",
+    editModalTitle: "Edit leave request",
+    saveEditButton: "Save changes",
+    resubmitButton: "Reuse & resubmit",
     confirmCancelPrompt: "Confirm cancelling this request?",
     keepButton: "Keep",
     confirmCancelButton: "Confirm cancel",

@@ -1,5 +1,9 @@
 import { redirect } from "next/navigation";
-import { canUserManageOrganization, requireCurrentUser } from "@/lib/session";
+import {
+  canUserManageOrganization,
+  isSystemAdmin,
+  requireCurrentUser,
+} from "@/lib/session";
 import { getUserPreferences } from "@/lib/preferences";
 import { getMessages } from "@/lib/i18n";
 import { getWorkflowAdminData } from "@/features/workflow/server/queries";
@@ -25,7 +29,11 @@ export default async function WorkflowAdminPage() {
         {t.workflows.title}
       </h1>
 
-      <WorkflowAdminBoard data={data} lang={lang} />
+      <WorkflowAdminBoard
+        data={data}
+        isAdmin={isSystemAdmin(currentUser)}
+        lang={lang}
+      />
     </div>
   );
 }

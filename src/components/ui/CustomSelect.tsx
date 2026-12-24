@@ -170,9 +170,9 @@ export function CustomSelect({
         aria-expanded={isOpen}
         onClick={toggleOpen}
         className={cn(
-          "flex w-full items-center justify-between gap-2 rounded-xl border bg-white px-3.5 py-2.5 text-left text-sm text-[#18181B] transition-colors disabled:cursor-not-allowed disabled:opacity-60 dark:bg-[#111110] dark:text-[#F5F5F4]",
+          "flex w-full items-center justify-between gap-2 rounded-xl border bg-white px-3.5 py-2.5 text-left text-sm text-surface-ink transition-colors disabled:cursor-not-allowed disabled:opacity-60 dark:bg-surface-darkCanvas dark:text-surface-darkInk",
           isOpen
-            ? "border-[#0F766E] ring-2 ring-[#0F766E]/20 dark:border-[#14B8A6] dark:ring-[#14B8A6]/25"
+            ? "border-brand ring-2 ring-brand/20 dark:border-brand-accent dark:ring-brand-accent/25"
             : "border-slate-300 hover:border-slate-400 dark:border-slate-700 dark:hover:border-slate-600",
           className
         )}
@@ -187,7 +187,7 @@ export function CustomSelect({
             {selectedOption ? selectedOption.label : placeholder}
           </span>
           {selectedOption?.badge ? (
-            <span className="tabular-nums shrink-0 rounded-md bg-[#F6F5F1] px-1.5 py-0.5 text-[11px] font-bold text-[#52525B] dark:bg-[#242422] dark:text-[#A1A1AA]">
+            <span className="tabular-nums shrink-0 rounded-md bg-surface-canvas px-1.5 py-0.5 text-[11px] font-bold text-surface-mutedText dark:bg-surface-darkMuted dark:text-surface-darkMutedText">
               {selectedOption.badge}
             </span>
           ) : null}
@@ -196,7 +196,7 @@ export function CustomSelect({
         <ChevronDown
           className={cn(
             "h-4 w-4 shrink-0 text-slate-500 transition-transform duration-150 dark:text-slate-400",
-            isOpen && "rotate-180 text-[#0F766E] dark:text-[#14B8A6]"
+            isOpen && "rotate-180 text-brand dark:text-brand-accent"
           )}
         />
       </button>
@@ -213,7 +213,7 @@ export function CustomSelect({
                 width: coords.width,
                 transform: coords.openUpward ? "translateY(-100%)" : undefined,
               }}
-              className="fixed z-50 overflow-hidden rounded-2xl border border-[#E6E4DD] bg-[#FFFFFF] p-1.5 shadow-xl shadow-[#18181B]/12 dark:border-[#2A2926] dark:bg-[#191918] dark:shadow-black/60"
+              className="fixed z-50 overflow-hidden rounded-2xl border border-surface-border bg-surface-card p-1.5 shadow-xl shadow-surface-ink/12 dark:border-surface-darkBorder dark:bg-surface-darkCard dark:shadow-black/60"
             >
               <div
                 style={{ maxHeight: coords.maxHeight }}
@@ -233,10 +233,10 @@ export function CustomSelect({
                       className={cn(
                         "flex w-full items-center justify-between gap-2.5 rounded-xl px-3 py-2 text-left text-sm transition-colors",
                         isSelected
-                          ? "bg-[#F0FDFA] font-semibold text-[#0F766E] dark:bg-[#134E4A]/60 dark:text-[#5EEAD4]"
+                          ? "bg-brand-soft font-semibold text-brand dark:bg-brand-deep/60 dark:text-brand-light"
                           : isHighlighted
-                            ? "bg-[#F6F5F1] text-[#18181B] dark:bg-[#242422] dark:text-[#F5F5F4]"
-                            : "text-[#18181B] hover:bg-[#F6F5F1] dark:text-[#F5F5F4] dark:hover:bg-[#242422]"
+                            ? "bg-surface-canvas text-surface-ink dark:bg-surface-darkMuted dark:text-surface-darkInk"
+                            : "text-surface-ink hover:bg-surface-canvas dark:text-surface-darkInk dark:hover:bg-surface-darkMuted"
                       )}
                     >
                       <span className="truncate">{option.label}</span>
@@ -246,15 +246,15 @@ export function CustomSelect({
                             className={cn(
                               "tabular-nums rounded-md px-1.5 py-0.5 text-[11px] font-bold",
                               isSelected
-                                ? "bg-[#CCFBF1] text-[#0F766E] dark:bg-[#0F766E]/40 dark:text-[#99F6E4]"
-                                : "bg-[#F6F5F1] text-[#52525B] dark:bg-[#2A2926] dark:text-[#A1A1AA]"
+                                ? "bg-brand-tint text-brand dark:bg-brand/40 dark:text-brand-muted"
+                                : "bg-surface-canvas text-surface-mutedText dark:bg-surface-darkBorder dark:text-surface-darkMutedText"
                             )}
                           >
                             {option.badge}
                           </span>
                         ) : null}
                         {isSelected ? (
-                          <Check className="h-4 w-4 text-[#0F766E] dark:text-[#14B8A6]" />
+                          <Check className="h-4 w-4 text-brand dark:text-brand-accent" />
                         ) : null}
                       </span>
                     </button>

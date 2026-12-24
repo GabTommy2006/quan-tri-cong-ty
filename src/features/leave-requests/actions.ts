@@ -8,6 +8,7 @@ import type { ActionResult } from "@/lib/action-result";
 import {
   cancelLeaveRequest,
   submitLeaveRequestWorkflow,
+  updatePendingLeaveRequest,
 } from "@/features/workflow/server/engine";
 import { WorkflowError } from "@/features/workflow/types";
 import {
@@ -162,6 +163,75 @@ export async function cancelLeaveRequestAction(
       error: isEn
         ? "A system error occurred while cancelling the request."
         : "Đã xảy ra lỗi hệ thống khi hủy đơn.",
+    };
+  }
+}
+
+export async function updateLeaveRequestAction(
+  requestId: string,
+  payload: CreateLeaveRequestPayload
+): Promise<ActionResult<{ requestId: string }>> {
+  const { lang } = await getUserPreferences();
+  const isEn = lang === "en";
+
+  if (!requestId) {
+    return {
+      success: false,
+      error: isEn ? "Invalid request ID." : "Mã đơn không hợp lệ.",
+    };
+  }
+
+  const parsed = createLeaveRequestSchema.safeParse(payload);
+  if (!parsed.success) {
+    const firstIssue = parsed.error.issues[0]?.message;
+    return {
+      success: false,
+      error: isEn
+        ? "Please check your leave dates (excluding weekends) and enter a reason (min 5 characters)."
+        : (firstIssue ?? "Thông tin đơn nghỉ phép chưa hợp lệ."),
+    };
+  }
+
+  try {
+    const actor = await requireCurrentUser();
+    const { startDate, endDate, totalDays } = calculateWorkingDays(
+      parsed.data.startDate,
+      parsed.data.endDate
+    );
+
+    await updatePendingLeaveRequest({
+      requestId,
+      actorId: actor.id,
+      leaveType: parsed.data.leaveType,
+      startDate,
+      endDate,
+      totalDays,
+      reason: parsed.data.reason,
+    });
+
+    revalidatePath("/");
+    revalidatePath("/requests");
+    revalidatePath(`/requests/${requestId}`);
+    revalidatePath("/approvals");
+    revalidatePath("/monitor");
+
+    return {
+      success: true,
+      message: isEn
+        ? "Leave request updated successfully."
+        : "Đã cập nhật đơn xin nghỉ phép thành công.",
+      data: { requestId },
+    };
+  } catch (error) {
+    if (error instanceof WorkflowError) {
+      return { success: false, error: localizeWorkflowError(error, isEn) };
+    }
+    console.error("Lỗi khi chỉnh sửa đơn:", error);
+    return {
+      success: false,
+      error: isEn
+        ? "A system error occurred while updating your request."
+        : "Đã xảy ra lỗi hệ thống khi cập nhật đơn xin nghỉ phép.",
     };
   }
 }
