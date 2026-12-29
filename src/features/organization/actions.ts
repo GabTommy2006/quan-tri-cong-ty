@@ -584,6 +584,7 @@ export async function createUserAction(input: {
   password: string;
   departmentId: string;
   roleId: string;
+  phone?: string | null;
   gender?: string | null;
   dateOfBirth?: string | null;
   placeOfBirth?: string | null;
@@ -637,6 +638,7 @@ export async function createUserAction(input: {
     }
 
     const passwordHash = await bcrypt.hash(parsed.data.password, 10);
+    const phone = parsed.data.phone || null;
     const gender = parsed.data.gender || null;
     const dobIso = parsed.data.dateOfBirth || null;
     const dobDate = dobIso ? new Date(`${dobIso}T00:00:00.000Z`) : null;
@@ -656,6 +658,7 @@ export async function createUserAction(input: {
           passwordHash,
           departmentId: parsed.data.departmentId,
           roleId: parsed.data.roleId,
+          phone,
           gender,
           dateOfBirth: dobIso,
           placeOfBirth,
@@ -674,6 +677,7 @@ export async function createUserAction(input: {
         passwordHash,
         departmentId: parsed.data.departmentId,
         roleId: parsed.data.roleId,
+        phone,
         gender,
         dateOfBirth: dobDate,
         placeOfBirth,
@@ -714,6 +718,7 @@ export async function updateUserAssignmentAction(input: {
   name: string;
   departmentId: string;
   roleId: string;
+  phone?: string | null;
   gender?: string | null;
   dateOfBirth?: string | null;
   placeOfBirth?: string | null;
@@ -821,6 +826,7 @@ export async function updateUserAssignmentAction(input: {
       }
     }
 
+    const phone = parsed.data.phone || null;
     const gender = parsed.data.gender || null;
     const dobIso = parsed.data.dateOfBirth || null;
     const dobDate = dobIso ? new Date(`${dobIso}T00:00:00.000Z`) : null;
@@ -838,6 +844,7 @@ export async function updateUserAssignmentAction(input: {
           name: parsed.data.name,
           departmentId: parsed.data.departmentId,
           roleId: parsed.data.roleId,
+          phone,
           gender,
           dateOfBirth: dobIso,
           placeOfBirth,
@@ -854,6 +861,7 @@ export async function updateUserAssignmentAction(input: {
         name: parsed.data.name,
         departmentId: parsed.data.departmentId,
         roleId: parsed.data.roleId,
+        phone,
         gender,
         dateOfBirth: dobDate,
         placeOfBirth,

@@ -70,6 +70,7 @@ export function CreateUserModal({
   const [password, setPassword] = useState("123456");
   const [departmentId, setDepartmentId] = useState(defaultDeptId);
   const [roleId, setRoleId] = useState(defaultRoleId);
+  const [phone, setPhone] = useState("");
   const [gender, setGender] = useState("");
   const [dateOfBirth, setDateOfBirth] = useState("");
   const [placeOfBirth, setPlaceOfBirth] = useState("");
@@ -98,6 +99,7 @@ export function CreateUserModal({
         password,
         departmentId,
         roleId,
+        phone: phone || null,
         gender: gender || null,
         dateOfBirth: dateOfBirth || null,
         placeOfBirth: placeOfBirth || null,
@@ -110,6 +112,7 @@ export function CreateUserModal({
         setName("");
         setEmail("");
         setPassword("123456");
+        setPhone("");
         setGender("");
         setDateOfBirth("");
         setPlaceOfBirth("");
@@ -168,6 +171,21 @@ export function CreateUserModal({
                   disabled={isPending}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Nguyễn Minh Khôi"
+                  className={inputClass}
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400">
+                  {t.organization.users.phone}
+                </label>
+                <input
+                  type="tel"
+                  maxLength={20}
+                  value={phone}
+                  disabled={isPending}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="0901 234 567"
                   className={inputClass}
                 />
               </div>
@@ -414,6 +432,7 @@ export function UserProfileModal({
   const [name, setName] = useState(user?.name ?? "");
   const [departmentId, setDepartmentId] = useState(user?.departmentId ?? "");
   const [roleId, setRoleId] = useState(user?.roleId ?? "");
+  const [phone, setPhone] = useState(user?.phone ?? "");
   const [gender, setGender] = useState(user?.gender ?? "");
   const [dateOfBirth, setDateOfBirth] = useState(
     toIsoDateInput(user?.dateOfBirth)
@@ -451,6 +470,7 @@ export function UserProfileModal({
     (name.trim() !== user.name ||
       departmentId !== user.departmentId ||
       (!isRolePickerLocked && roleId !== user.roleId) ||
+      phone.trim() !== (user.phone ?? "") ||
       gender !== (user.gender ?? "") ||
       dateOfBirth !== initialDob ||
       placeOfBirth.trim() !== (user.placeOfBirth ?? "") ||
@@ -466,6 +486,7 @@ export function UserProfileModal({
         name,
         departmentId,
         roleId: isRolePickerLocked ? user.roleId : roleId,
+        phone: phone || null,
         gender: gender || null,
         dateOfBirth: dateOfBirth || null,
         placeOfBirth: placeOfBirth || null,
@@ -587,6 +608,10 @@ export function UserProfileModal({
                 value={user.name}
               />
               <ReadOnlyField
+                label={t.organization.users.phone}
+                value={user.phone || t.organization.users.notProvided}
+              />
+              <ReadOnlyField
                 label={t.organization.users.gender}
                 value={
                   user.gender &&
@@ -658,6 +683,21 @@ export function UserProfileModal({
                       value={name}
                       disabled={isPending}
                       onChange={(e) => setName(e.target.value)}
+                      className={inputClass}
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400">
+                      {t.organization.users.phone}
+                    </label>
+                    <input
+                      type="tel"
+                      maxLength={20}
+                      value={phone}
+                      disabled={isPending}
+                      onChange={(e) => setPhone(e.target.value)}
+                      placeholder="0901 234 567"
                       className={inputClass}
                     />
                   </div>

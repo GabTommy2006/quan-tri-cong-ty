@@ -221,6 +221,19 @@ export async function changePasswordAction(input: {
 }
 
 const myProfileUpdateSchema = z.object({
+  phone: z
+    .string()
+    .trim()
+    .max(20, "Số điện thoại tối đa 20 ký tự.")
+    .refine(
+      (val) => {
+        if (!val) return true;
+        return /^[0-9+\-.\s()]{8,20}$/.test(val);
+      },
+      { message: "Số điện thoại không hợp lệ (gồm 8–20 chữ số)." }
+    )
+    .optional()
+    .nullable(),
   gender: z
     .union([z.enum(["MALE", "FEMALE"]), z.literal("")])
     .optional()
@@ -259,6 +272,7 @@ const myProfileUpdateSchema = z.object({
 });
 
 export async function submitMyProfileUpdateAction(input: {
+  phone?: string | null;
   gender?: string | null;
   dateOfBirth?: string | null;
   placeOfBirth?: string | null;
@@ -284,6 +298,7 @@ export async function submitMyProfileUpdateAction(input: {
     const isBod = BOD_ROLE_CODES.has(actor.role.code);
 
     const hasProfileTextChange =
+      parsed.data.phone !== undefined ||
       parsed.data.gender !== undefined ||
       parsed.data.dateOfBirth !== undefined ||
       parsed.data.placeOfBirth !== undefined ||
@@ -302,6 +317,10 @@ export async function submitMyProfileUpdateAction(input: {
     const payload: Record<string, string | null> = {};
     const changedLabels: string[] = [];
 
+    if (!isBod && parsed.data.phone !== undefined) {
+      payload.phone = parsed.data.phone || null;
+      changedLabels.push("Số điện thoại");
+    }
     if (!isBod && parsed.data.gender !== undefined) {
       payload.gender = parsed.data.gender || null;
       changedLabels.push("Giới tính");
@@ -341,6 +360,7 @@ export async function submitMyProfileUpdateAction(input: {
       await db.user.update({
         where: { id: actor.id },
         data: {
+          ...(payload.phone !== undefined ? { phone: payload.phone } : {}),
           ...(payload.gender !== undefined ? { gender: payload.gender } : {}),
           ...(payload.dateOfBirth !== undefined
             ? {

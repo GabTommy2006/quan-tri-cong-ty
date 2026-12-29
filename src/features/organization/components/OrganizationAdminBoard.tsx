@@ -13,6 +13,7 @@ import {
   Loader2,
   Lock,
   MapPin,
+  Phone,
   Plus,
   Save,
   ShieldCheck,
@@ -333,7 +334,7 @@ export function OrganizationAdminBoard({
           />
 
           <UserProfileModal
-            key={selectedUser ? `${selectedUser.id}-${selectedUser.name}-${selectedUser.departmentId}-${selectedUser.roleId}-${selectedUser.isActive}-${selectedUser.gender ?? ""}-${selectedUser.placeOfBirth ?? ""}-${selectedUser.hometown ?? ""}-${selectedUser.residenceAddress ?? ""}` : "none"}
+            key={selectedUser ? `${selectedUser.id}-${selectedUser.name}-${selectedUser.departmentId}-${selectedUser.roleId}-${selectedUser.isActive}-${selectedUser.phone ?? ""}-${selectedUser.gender ?? ""}-${selectedUser.placeOfBirth ?? ""}-${selectedUser.hometown ?? ""}-${selectedUser.residenceAddress ?? ""}` : "none"}
             user={selectedUser}
             onClose={() => setSelectedUserId(null)}
             isSelf={selectedUser?.id === currentUserId}
@@ -712,8 +713,25 @@ function UserSummaryRow({
         </span>
       </div>
 
-      {/* Thông tin cá nhân hiển thị trực tiếp trên thẻ (lưới 2 - 2 - 1 cân đối) */}
+      {/* Thông tin cá nhân hiển thị trực tiếp trên thẻ (lưới 2 - 2 - 2 cân đối) */}
       <dl className="grid grid-cols-1 gap-2.5 rounded-xl border border-slate-200/70 bg-surface-canvas/60 px-4 py-3 text-[13px] dark:border-slate-800 dark:bg-surface-darkCanvas/60 sm:grid-cols-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <Phone className="h-4 w-4 shrink-0 text-slate-400" />
+          <dt className="shrink-0 text-slate-500 dark:text-slate-400">
+            {t.organization.users.phone}:
+          </dt>
+          <dd
+            className={cn(
+              "tabular-nums truncate font-semibold",
+              user.phone
+                ? "text-slate-800 dark:text-slate-200"
+                : "font-normal italic text-slate-400 dark:text-slate-500"
+            )}
+          >
+            {user.phone || t.organization.users.notProvided}
+          </dd>
+        </div>
+
         <div className="flex items-center gap-2 min-w-0">
           <UserRound className="h-4 w-4 shrink-0 text-slate-400" />
           <dt className="shrink-0 text-slate-500 dark:text-slate-400">
@@ -788,7 +806,7 @@ function UserSummaryRow({
           </dd>
         </div>
 
-        <div className="flex items-center gap-2 min-w-0 sm:col-span-2">
+        <div className="flex items-center gap-2 min-w-0">
           <MapPin className="h-4 w-4 shrink-0 text-slate-400" />
           <dt className="shrink-0 text-slate-500 dark:text-slate-400">
             {t.organization.users.residenceAddress}:

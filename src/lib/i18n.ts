@@ -87,6 +87,7 @@ export interface Messages {
       cancelReset: string;
       coreGroupHeading: string;
       regularGroupHeading: string;
+      phone: string;
       gender: string;
       genderOptions: {
         MALE: string;
@@ -388,6 +389,7 @@ const VI_MESSAGES: Messages = {
       cancelReset: "Hủy",
       coreGroupHeading: "Quản trị & Lãnh đạo cấp cao (Cố định vai trò)",
       regularGroupHeading: "Nhân sự & Quản lý cấp phòng ban",
+      phone: "Số điện thoại",
       gender: "Giới tính",
       genderOptions: {
         MALE: "Nam",
@@ -732,6 +734,7 @@ const EN_MESSAGES: Messages = {
       cancelReset: "Cancel",
       coreGroupHeading: "Core Admin & Executive Accounts (Locked roles)",
       regularGroupHeading: "Department Managers & Staff",
+      phone: "Phone number",
       gender: "Gender",
       genderOptions: {
         MALE: "Male",

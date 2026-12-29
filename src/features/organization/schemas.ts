@@ -66,6 +66,20 @@ export const updateRoleSchema = z.object({
   description: z.string().trim().max(250).optional().nullable(),
 });
 
+const PHONE_OPTIONAL = z
+  .string()
+  .trim()
+  .max(20, "Số điện thoại tối đa 20 ký tự.")
+  .refine(
+    (val) => {
+      if (!val) return true;
+      return /^[0-9+\-.\s()]{8,20}$/.test(val);
+    },
+    { message: "Số điện thoại không hợp lệ (gồm 8–20 chữ số)." }
+  )
+  .optional()
+  .nullable();
+
 const GENDER_OPTIONAL = z
   .union([z.enum(["MALE", "FEMALE"]), z.literal("")])
   .optional()
@@ -108,6 +122,7 @@ export const createUserSchema = z.object({
     .max(100, "Mật khẩu tối đa 100 ký tự."),
   departmentId: z.string().min(1, "Vui lòng chọn phòng ban."),
   roleId: z.string().min(1, "Vui lòng chọn chức vụ."),
+  phone: PHONE_OPTIONAL,
   gender: GENDER_OPTIONAL,
   dateOfBirth: ISO_DATE_OPTIONAL,
   placeOfBirth: z.string().trim().max(120, "Nơi sinh tối đa 120 ký tự.").optional().nullable(),
@@ -124,6 +139,7 @@ export const updateUserAssignmentSchema = z.object({
     .max(100, "Họ tên tối đa 100 ký tự."),
   departmentId: z.string().min(1, "Vui lòng chọn phòng ban."),
   roleId: z.string().min(1, "Vui lòng chọn chức vụ."),
+  phone: PHONE_OPTIONAL,
   gender: GENDER_OPTIONAL,
   dateOfBirth: ISO_DATE_OPTIONAL,
   placeOfBirth: z.string().trim().max(120, "Nơi sinh tối đa 120 ký tự.").optional().nullable(),

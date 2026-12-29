@@ -99,6 +99,7 @@ model User {
   employeeCode     String    @unique
   name             String
   email            String    @unique
+  phone            String?
   gender           String?
   dateOfBirth      DateTime?
   placeOfBirth     String?

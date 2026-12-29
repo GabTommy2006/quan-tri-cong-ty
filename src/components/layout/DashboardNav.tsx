@@ -143,26 +143,26 @@ export function DashboardNav({
           }
         }}
         className={cn(
-          "group flex items-center justify-between rounded-xl px-4 py-3 text-[15px] font-semibold transition-all duration-150 active:scale-[0.98]",
+          "group flex items-center justify-between rounded-xl px-3 py-2 text-sm font-semibold transition-all duration-150 active:scale-[0.98]",
           isVisuallyActive
-            ? "bg-surface-ink text-white shadow-md shadow-slate-900/15 hover:bg-brand dark:bg-brand dark:hover:bg-brand-hover"
+            ? "bg-surface-ink text-white shadow-sm shadow-slate-900/15 hover:bg-brand dark:bg-brand dark:hover:bg-brand-hover"
             : "text-slate-700 hover:bg-brand-tint hover:text-brand dark:text-slate-300 dark:hover:bg-brand-deep/50 dark:hover:text-white"
         )}
       >
-        <span className="flex items-center gap-3.5">
+        <span className="flex min-w-0 items-center gap-3">
           {isNavigatingToThis ? (
-            <Loader2 className="h-5 w-5 shrink-0 animate-spin text-white" />
+            <Loader2 className="h-4 w-4 shrink-0 animate-spin text-white" />
           ) : (
             <Icon
               className={cn(
-                "h-5 w-5 shrink-0 transition-colors",
+                "h-4 w-4 shrink-0 transition-colors",
                 isVisuallyActive
                   ? "text-white"
                   : "text-slate-500 group-hover:text-brand dark:text-slate-400 dark:group-hover:text-white"
               )}
             />
           )}
-          <span>{item.label}</span>
+          <span className="truncate">{item.label}</span>
         </span>
 
         {item.badge !== undefined ? (
@@ -192,12 +192,12 @@ export function DashboardNav({
         </div>
       ) : null}
 
-      <nav className="flex flex-row gap-1.5 lg:flex-col lg:gap-2" aria-label="Menu">
+      <nav className="flex flex-row gap-1.5 lg:flex-col lg:gap-1" aria-label="Menu">
         {primaryItems.map(renderLink)}
 
         {!isAdmin && adminItems.length > 0 ? (
-          <div className="flex flex-row gap-1.5 lg:mt-2 lg:flex-col lg:gap-1.5 lg:border-t lg:border-slate-200/80 lg:pt-3 dark:lg:border-slate-800">
-            <span className="hidden px-4 pb-1 text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 lg:block">
+          <div className="flex flex-row gap-1.5 lg:mt-2 lg:flex-col lg:gap-1 lg:border-t lg:border-slate-200/80 lg:pt-2.5 dark:lg:border-slate-800">
+            <span className="hidden px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 lg:block">
               {t.nav.adminSection}
             </span>
             {adminItems.map(renderLink)}

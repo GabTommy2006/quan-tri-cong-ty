@@ -42,6 +42,7 @@ export async function getOrganizationAdminData() {
         employeeCode: true,
         name: true,
         email: true,
+        phone: true,
         gender: true,
         dateOfBirth: true,
         placeOfBirth: true,

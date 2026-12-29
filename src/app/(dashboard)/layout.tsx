@@ -81,22 +81,21 @@ export default async function DashboardLayout({
 
   return (
     <div className="min-h-screen lg:flex">
-      {/* Thanh Sidebar cố định sát mép trái */}
-      <aside className="sticky top-0 z-30 flex flex-col justify-between border-b border-slate-200/70 bg-white/95 px-5 py-4 backdrop-blur-md transition-colors duration-200 dark:border-slate-800 dark:bg-surface-ink/95 lg:fixed lg:inset-y-0 lg:left-0 lg:w-72 lg:border-b-0 lg:border-r lg:px-6 lg:py-7">
-        <div className="flex items-center justify-between gap-4 lg:block lg:space-y-7">
-          <div className="flex items-center justify-between gap-2 px-1">
-            <div className="flex items-center gap-3.5">
-              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-surface-ink text-white shadow-md shadow-slate-900/15 dark:bg-brand">
-                <Layers className="h-5 w-5" />
-              </div>
-              <div>
-                <p className="text-lg font-bold tracking-tight text-slate-950 dark:text-white">
-                  Kora
-                </p>
-                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                  {t.brandSubtitle}
-                </p>
-              </div>
+      {/* Thanh Sidebar cố định sát mép trái — bố cục 3 tầng chống tràn màn hình */}
+      <aside className="sticky top-0 z-30 flex flex-col border-b border-slate-200/70 bg-white/95 px-4 py-3 backdrop-blur-md transition-colors duration-200 dark:border-slate-800 dark:bg-surface-ink/95 lg:fixed lg:inset-y-0 lg:left-0 lg:h-screen lg:w-64 lg:overflow-hidden lg:border-b-0 lg:border-r lg:px-4 lg:py-5">
+        {/* Tầng 1 (Cố định trên): Thương hiệu + Đổi giao diện/ngôn ngữ */}
+        <div className="flex shrink-0 items-center justify-between gap-3 lg:block lg:space-y-3.5">
+          <div className="flex items-center gap-3 px-1">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-surface-ink text-white shadow-md shadow-slate-900/15 dark:bg-brand">
+              <Layers className="h-5 w-5" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-base font-bold tracking-tight text-slate-950 dark:text-white">
+                Kora
+              </p>
+              <p className="truncate text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                {t.brandSubtitle}
+              </p>
             </div>
           </div>
 
@@ -104,7 +103,8 @@ export default async function DashboardLayout({
             <PreferencesToggle initialTheme={theme} initialLang={lang} />
           </div>
 
-          <div className="flex items-center gap-2 lg:block">
+          {/* Menu + nút gọn trên Mobile/Tablet */}
+          <div className="flex items-center gap-2 lg:hidden">
             <DashboardNav
               isAdmin={isAdmin}
               canApprove={canApprove}
@@ -114,18 +114,29 @@ export default async function DashboardLayout({
               pendingAdminChangeCount={pendingAdminChangeCount}
               lang={lang}
             />
-            <div className="flex items-center gap-2 lg:hidden">
-              <PreferencesToggle initialTheme={theme} initialLang={lang} />
-              <LogoutButton compact lang={lang} />
-            </div>
+            <PreferencesToggle initialTheme={theme} initialLang={lang} />
+            <LogoutButton compact lang={lang} />
           </div>
         </div>
 
-        {/* Thẻ tài khoản đang đăng nhập & nút Đăng xuất (Desktop) */}
-        <div className="hidden lg:block">
-          <div className="space-y-3 rounded-2xl border border-slate-200/80 bg-white/90 p-4 shadow-sm dark:border-slate-800 dark:bg-surface-darkCard">
-            <div className="flex items-center gap-3.5">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-brand text-sm font-bold text-white">
+        {/* Tầng 2 (Cuộn độc lập nếu màn hình thấp): Danh sách điều hướng Desktop */}
+        <div className="hidden lg:mt-4 lg:block lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1">
+          <DashboardNav
+            isAdmin={isAdmin}
+            canApprove={canApprove}
+            canMonitor={canMonitor}
+            canManageOrg={canManageOrg}
+            pendingApprovalCount={pendingApprovalCount}
+            pendingAdminChangeCount={pendingAdminChangeCount}
+            lang={lang}
+          />
+        </div>
+
+        {/* Tầng 3 (Luôn ghim gọn ở đáy, không bao giờ bị che khuất): Thẻ tài khoản & Đăng xuất */}
+        <div className="hidden shrink-0 lg:mt-3 lg:block lg:border-t lg:border-slate-200/70 lg:pt-3 dark:lg:border-slate-800">
+          <div className="space-y-2.5 rounded-2xl border border-slate-200/80 bg-white/90 p-3 shadow-sm dark:border-slate-800 dark:bg-surface-darkCard">
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-brand text-xs font-bold text-white">
                 {currentUser.avatarUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
@@ -138,10 +149,10 @@ export default async function DashboardLayout({
                 )}
               </div>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-[15px] font-bold text-slate-950 dark:text-white">
+                <p className="truncate text-sm font-bold text-slate-950 dark:text-white">
                   {currentUser.name}
                 </p>
-                <p className="tabular-nums mt-0.5 truncate text-xs font-medium text-slate-500 dark:text-slate-400">
+                <p className="tabular-nums truncate text-[11px] font-medium text-slate-500 dark:text-slate-400">
                   {currentUser.employeeCode} ·{" "}
                   {translateDepartmentName(
                     currentUser.department.code,
@@ -152,7 +163,7 @@ export default async function DashboardLayout({
               </div>
             </div>
 
-            <div className="flex items-center justify-between rounded-xl bg-teal-50/80 px-3 py-1.5 text-xs dark:bg-brand-deep/40">
+            <div className="flex items-center justify-between rounded-lg bg-teal-50/80 px-2.5 py-1 text-[11px] dark:bg-brand-deep/40">
               <span className="text-slate-600 dark:text-slate-300">
                 {t.nav.roleLabel}
               </span>
@@ -165,13 +176,14 @@ export default async function DashboardLayout({
               </span>
             </div>
 
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               <MyProfileButton
                 user={{
                   id: currentUser.id,
                   employeeCode: currentUser.employeeCode,
                   name: currentUser.name,
                   email: currentUser.email,
+                  phone: currentUser.phone,
                   gender: currentUser.gender,
                   dateOfBirth: currentUser.dateOfBirth,
                   placeOfBirth: currentUser.placeOfBirth,
@@ -198,7 +210,7 @@ export default async function DashboardLayout({
       </aside>
 
       {/* Khu vực nội dung chính */}
-      <main className="flex-1 px-4 py-6 sm:px-6 lg:ml-72 lg:px-8 lg:py-8">
+      <main className="flex-1 px-4 py-6 sm:px-6 lg:ml-64 lg:px-8 lg:py-8">
         <div className="mx-auto w-full max-w-[1600px]">{children}</div>
       </main>
     </div>
