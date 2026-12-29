@@ -53,7 +53,7 @@ export function LoginForm({ lang }: LoginFormProps) {
           </div>
           <div>
             <p className="text-lg font-bold tracking-tight text-slate-950 dark:text-white">
-              WorkFlow
+              Kora
             </p>
             <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
               {t.brandSubtitle}

@@ -15,7 +15,7 @@ const beVietnamPro = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "WorkFlow — Cổng Quản trị & Phê duyệt Nội bộ",
+  title: "Kora — Cổng Quản trị & Phê duyệt Nội bộ",
   description: "Hệ thống xử lý quy trình phê duyệt công việc nhiều cấp trong doanh nghiệp",
 };
 
