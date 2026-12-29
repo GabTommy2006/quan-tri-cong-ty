@@ -39,6 +39,7 @@ export const SAFE_USER_WITH_ORG_SELECT = {
   employeeCode: true,
   name: true,
   email: true,
+  phone: true,
   gender: true,
   dateOfBirth: true,
   placeOfBirth: true,

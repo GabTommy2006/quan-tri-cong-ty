@@ -49,6 +49,7 @@ interface CreateUserPayload {
   passwordHash: string;
   departmentId: string;
   roleId: string;
+  phone?: string | null;
   gender?: string | null;
   dateOfBirth?: string | null;
   placeOfBirth?: string | null;
@@ -61,6 +62,7 @@ interface UpdateUserAssignmentPayload {
   name: string;
   departmentId: string;
   roleId: string;
+  phone?: string | null;
   gender?: string | null;
   dateOfBirth?: string | null;
   placeOfBirth?: string | null;
@@ -95,6 +97,7 @@ interface ActivateWorkflowPayload {
 
 interface UpdateMyProfilePayload {
   userId: string;
+  phone?: string | null;
   gender?: string | null;
   dateOfBirth?: string | null;
   placeOfBirth?: string | null;
@@ -206,6 +209,7 @@ export async function executeAdminChangePayload(
           passwordHash: p.passwordHash,
           departmentId: p.departmentId,
           roleId: p.roleId,
+          phone: p.phone ?? null,
           gender: p.gender ?? null,
           dateOfBirth: p.dateOfBirth ? new Date(`${p.dateOfBirth}T00:00:00.000Z`) : null,
           placeOfBirth: p.placeOfBirth ?? null,
@@ -225,6 +229,7 @@ export async function executeAdminChangePayload(
           name: p.name,
           departmentId: p.departmentId,
           roleId: p.roleId,
+          ...(p.phone !== undefined ? { phone: p.phone } : {}),
           ...(p.gender !== undefined ? { gender: p.gender } : {}),
           ...(p.dateOfBirth !== undefined
             ? {
@@ -366,6 +371,7 @@ export async function executeAdminChangePayload(
       await tx.user.update({
         where: { id: p.userId },
         data: {
+          ...(p.phone !== undefined ? { phone: p.phone } : {}),
           ...(p.gender !== undefined ? { gender: p.gender } : {}),
           ...(p.dateOfBirth !== undefined
             ? {

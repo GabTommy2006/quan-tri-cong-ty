@@ -18,6 +18,7 @@ import {
   Loader2,
   MapPin,
   Pencil,
+  Phone,
   Send,
   UserRound,
   X,
@@ -42,6 +43,7 @@ export interface MyProfileUserData {
   employeeCode: string;
   name: string;
   email: string;
+  phone: string | null;
   gender: string | null;
   dateOfBirth: Date | string | null;
   placeOfBirth: string | null;
@@ -132,6 +134,7 @@ export function MyProfileButton({
     return startYear === currentYear ? sum + item.totalDays : sum;
   }, 0);
   const [isEditing, setIsEditing] = useState(false);
+  const [phone, setPhone] = useState(user.phone ?? "");
   const [gender, setGender] = useState(user.gender ?? "");
   const [dateOfBirth, setDateOfBirth] = useState(
     toIsoDateInput(user.dateOfBirth)
@@ -185,6 +188,7 @@ export function MyProfileButton({
     }
     setIsClosing(false);
     setModalTab("PROFILE");
+    setPhone(user.phone ?? "");
     setGender(user.gender ?? "");
     setDateOfBirth(toIsoDateInput(user.dateOfBirth));
     setPlaceOfBirth(user.placeOfBirth ?? "");
@@ -243,7 +247,8 @@ export function MyProfileButton({
   const initialDob = toIsoDateInput(user.dateOfBirth);
   const hasTextChanges =
     canEditPersonalInfo &&
-    (gender !== (user.gender ?? "") ||
+    (phone.trim() !== (user.phone ?? "") ||
+      gender !== (user.gender ?? "") ||
       dateOfBirth !== initialDob ||
       placeOfBirth.trim() !== (user.placeOfBirth ?? "") ||
       hometown.trim() !== (user.hometown ?? "") ||
@@ -257,6 +262,9 @@ export function MyProfileButton({
 
     startTransition(async () => {
       const res = await submitMyProfileUpdateAction({
+        ...(canEditPersonalInfo && phone.trim() !== (user.phone ?? "")
+          ? { phone: phone.trim() || null }
+          : {}),
         ...(canEditPersonalInfo && gender !== (user.gender ?? "")
           ? { gender: gender || null }
           : {}),
@@ -528,6 +536,7 @@ export function MyProfileButton({
                             onClick={() => {
                               setFeedback(null);
                               if (isEditing) {
+                                setPhone(user.phone ?? "");
                                 setGender(user.gender ?? "");
                                 setDateOfBirth(initialDob);
                                 setPlaceOfBirth(user.placeOfBirth ?? "");
@@ -690,6 +699,21 @@ export function MyProfileButton({
                               className="grid gap-4 sm:grid-cols-2"
                             >
                               <div className="space-y-1.5">
+                                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400">
+                                  {t.organization.users.phone}
+                                </label>
+                                <input
+                                  type="tel"
+                                  maxLength={20}
+                                  value={phone}
+                                  disabled={isPending}
+                                  onChange={(e) => setPhone(e.target.value)}
+                                  placeholder="0901 234 567"
+                                  className={inputClass}
+                                />
+                              </div>
+
+                              <div className="space-y-1.5">
                                 <span className="block text-xs font-semibold text-slate-600 dark:text-slate-400">
                                   {t.organization.users.gender}
                                 </span>
@@ -771,7 +795,7 @@ export function MyProfileButton({
                                 />
                               </div>
 
-                              <div className="space-y-1.5 sm:col-span-2">
+                              <div className="space-y-1.5">
                                 <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400">
                                   {t.organization.users.residenceAddress}
                                 </label>
@@ -790,6 +814,14 @@ export function MyProfileButton({
                             </form>
                           ) : (
                             <div className="grid gap-3.5 sm:grid-cols-2">
+                              <InfoCard
+                                icon={Phone}
+                                label={t.organization.users.phone}
+                                value={
+                                  user.phone || t.organization.users.notProvided
+                                }
+                                isEmpty={!user.phone}
+                              />
                               <InfoCard
                                 icon={UserRound}
                                 label={t.organization.users.gender}
@@ -839,7 +871,6 @@ export function MyProfileButton({
                                   t.organization.users.notProvided
                                 }
                                 isEmpty={!user.residenceAddress}
-                                className="sm:col-span-2"
                               />
                             </div>
                           )}
