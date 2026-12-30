@@ -334,7 +334,7 @@ export function OrganizationAdminBoard({
           />
 
           <UserProfileModal
-            key={selectedUser ? `${selectedUser.id}-${selectedUser.name}-${selectedUser.departmentId}-${selectedUser.roleId}-${selectedUser.isActive}-${selectedUser.phone ?? ""}-${selectedUser.gender ?? ""}-${selectedUser.placeOfBirth ?? ""}-${selectedUser.hometown ?? ""}-${selectedUser.residenceAddress ?? ""}` : "none"}
+            key={selectedUser ? `${selectedUser.id}-${selectedUser.name}-${selectedUser.departmentId}-${selectedUser.roleId}-${selectedUser.isActive}-${selectedUser.phone ?? ""}-${selectedUser.gender ?? ""}-${selectedUser.placeOfBirth ?? ""}-${selectedUser.hometown ?? ""}-${selectedUser.residenceAddress ?? ""}-${selectedUser.annualLeaveQuota}` : "none"}
             user={selectedUser}
             onClose={() => setSelectedUserId(null)}
             isSelf={selectedUser?.id === currentUserId}

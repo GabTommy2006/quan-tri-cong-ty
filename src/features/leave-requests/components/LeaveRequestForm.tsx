@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import type { LeaveType } from "@prisma/client";
 import {
   AlertCircle,
+  AlertTriangle,
   ArrowRight,
   CalendarCheck2,
   CalendarClock,
@@ -29,6 +30,10 @@ import {
 import { VietnameseDatePicker } from "@/components/ui/VietnameseDatePicker";
 import type { UserWithOrgContext } from "@/features/organization/types";
 import type { WorkflowStepWithRole } from "@/features/workflow/types";
+import {
+  checkAnnualQuotaOverflow,
+  type AnnualLeaveQuotaSummary,
+} from "../quota";
 import { createLeaveRequestAction } from "../actions";
 
 interface LeaveRequestFormProps {
@@ -37,6 +42,7 @@ interface LeaveRequestFormProps {
   };
   workflowSteps: WorkflowStepWithRole[];
   workflowVersion?: number;
+  annualQuota?: AnnualLeaveQuotaSummary;
   defaultDateIso: string;
   initialValues?: {
     leaveType?: LeaveType;
@@ -252,6 +258,7 @@ export function LeaveRequestForm({
   currentUser,
   workflowSteps,
   workflowVersion,
+  annualQuota,
   defaultDateIso,
   initialValues,
   lang = "vi",
@@ -348,6 +355,13 @@ export function LeaveRequestForm({
 
   const isWeekendOnlySelection =
     rangeStats !== null && rangeStats.workingDays === 0;
+
+  const quotaOverflow = useMemo(() => {
+    if (!annualQuota || leaveType !== "ANNUAL" || !computedDays || computedDays <= 0) {
+      return null;
+    }
+    return checkAnnualQuotaOverflow(annualQuota, computedDays);
+  }, [annualQuota, leaveType, computedDays]);
 
   return (
     <div className="grid items-start gap-7 xl:grid-cols-[1.45fr_1fr]">
@@ -608,6 +622,28 @@ export function LeaveRequestForm({
           </div>
         </div>
 
+        {/* Cảnh báo mềm (không chặn cứng) khi nghỉ phép năm vượt quá quỹ */}
+        {quotaOverflow?.exceeds && annualQuota ? (
+          <div
+            role="status"
+            className="flex items-start gap-3 rounded-xl border border-amber-300/90 bg-amber-50/90 px-4 py-3.5 text-sm text-amber-950 dark:border-amber-800/70 dark:bg-amber-950/40 dark:text-amber-200"
+          >
+            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
+            <div className="space-y-1">
+              <p className="font-bold">
+                {lang === "en"
+                  ? `Annual leave quota warning (+${quotaOverflow.overflowDays} day(s) over limit)`
+                  : `Cảnh báo vượt quỹ phép năm (+${quotaOverflow.overflowDays} ngày vượt mức)`}
+              </p>
+              <p className="text-xs leading-relaxed text-amber-900/90 dark:text-amber-200/90">
+                {lang === "en"
+                  ? `This request brings your ${annualQuota.year} annual leave total to ${quotaOverflow.projectedTotal}/${annualQuota.totalQuota} days. You can still submit this request for urgent or unforeseen circumstances so your manager can review it, or switch to Personal / Unpaid leave.`
+                  : `Đơn này sẽ nâng tổng phép năm ${annualQuota.year} lên ${quotaOverflow.projectedTotal}/${annualQuota.totalQuota} ngày (đã vượt quỹ ${quotaOverflow.overflowDays} ngày). Bạn vẫn có thể nộp đơn nếu thuộc tình huống khẩn cấp để cấp trên xem xét, hoặc chuyển sang Nghỉ việc riêng / Nghỉ không lương.`}
+              </p>
+            </div>
+          </div>
+        ) : null}
+
         <div className="flex items-center justify-end gap-3 border-t border-slate-200/80 pt-6 dark:border-slate-800">
           <Link
             href="/requests"
@@ -667,6 +703,80 @@ export function LeaveRequestForm({
             {t.leaveTypes[leaveType]}
           </span>
         </div>
+
+        {/* Khối Quỹ ngày phép năm */}
+        {annualQuota ? (
+          <div className="space-y-2.5 rounded-2xl border border-slate-200/80 bg-surface-canvas/75 p-4 dark:border-slate-800 dark:bg-surface-darkCanvas">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-bold text-slate-700 dark:text-slate-200">
+                {lang === "en"
+                  ? `Annual Leave Quota (${annualQuota.year})`
+                  : `Quỹ phép năm ${annualQuota.year}`}
+              </span>
+              {annualQuota.exceededDays > 0 ? (
+                <span className="tabular-nums rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-900 dark:bg-amber-950/70 dark:text-amber-300">
+                  {lang === "en"
+                    ? `Over by ${annualQuota.exceededDays}d`
+                    : `Vượt ${annualQuota.exceededDays} ngày`}
+                </span>
+              ) : (
+                <span className="tabular-nums text-xs font-bold text-brand dark:text-teal-300">
+                  {lang === "en"
+                    ? `${annualQuota.remainingDays}d left`
+                    : `Còn ${annualQuota.remainingDays} ngày`}
+                </span>
+              )}
+            </div>
+
+            <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200/80 dark:bg-slate-800">
+              <div
+                className={cn(
+                  "h-full rounded-full transition-all duration-300",
+                  annualQuota.exceededDays > 0 || quotaOverflow?.exceeds
+                    ? "bg-amber-500"
+                    : "bg-brand"
+                )}
+                style={{
+                  width: `${Math.min(
+                    100,
+                    annualQuota.totalQuota > 0
+                      ? ((annualQuota.usedDays + annualQuota.pendingDays) /
+                          annualQuota.totalQuota) *
+                          100
+                      : 100
+                  )}%`,
+                }}
+              />
+            </div>
+
+            <div className="grid grid-cols-3 gap-2 pt-0.5 text-center text-[11px]">
+              <div className="rounded-lg bg-white px-2 py-1.5 dark:bg-surface-darkCard">
+                <p className="text-slate-500 dark:text-slate-400">
+                  {lang === "en" ? "Quota" : "Được cấp"}
+                </p>
+                <p className="tabular-nums font-bold text-slate-900 dark:text-white">
+                  {annualQuota.totalQuota}
+                </p>
+              </div>
+              <div className="rounded-lg bg-white px-2 py-1.5 dark:bg-surface-darkCard">
+                <p className="text-slate-500 dark:text-slate-400">
+                  {lang === "en" ? "Used" : "Đã dùng"}
+                </p>
+                <p className="tabular-nums font-bold text-emerald-700 dark:text-emerald-400">
+                  {annualQuota.usedDays}
+                </p>
+              </div>
+              <div className="rounded-lg bg-white px-2 py-1.5 dark:bg-surface-darkCard">
+                <p className="text-slate-500 dark:text-slate-400">
+                  {lang === "en" ? "Pending" : "Đang chờ"}
+                </p>
+                <p className="tabular-nums font-bold text-amber-700 dark:text-amber-400">
+                  {annualQuota.pendingDays}
+                </p>
+              </div>
+            </div>
+          </div>
+        ) : null}
 
         <dl className="divide-y divide-slate-200/70 text-[15px] dark:divide-slate-800">
           <div className="flex items-center justify-between py-3.5">

@@ -14,6 +14,7 @@ import {
   translateRoleName,
 } from "@/lib/i18n";
 import {
+  getAnnualLeaveQuotaSummaryForUser,
   getApprovedLeaveHistoryForUser,
   getPendingApprovalCountForUser,
 } from "@/features/leave-requests/server/queries";
@@ -43,22 +44,31 @@ export default async function DashboardLayout({
   let approvedLeaves: Awaited<
     ReturnType<typeof getApprovedLeaveHistoryForUser>
   > = [];
+  let annualQuota:
+    | Awaited<ReturnType<typeof getAnnualLeaveQuotaSummaryForUser>>
+    | undefined = undefined;
 
   const prefsPromise = getUserPreferences();
 
   try {
     currentUser = await getCurrentUser();
     if (currentUser) {
-      const [leaves, approvalCount, adminCount] = await Promise.all([
-        getApprovedLeaveHistoryForUser(currentUser.id),
-        canUserApproveRequests(currentUser)
-          ? getPendingApprovalCountForUser(currentUser)
-          : Promise.resolve(0),
-        isSystemAdmin(currentUser)
-          ? getPendingAdminChangeCount()
-          : Promise.resolve(0),
-      ]);
+      const [leaves, quotaSummary, approvalCount, adminCount] =
+        await Promise.all([
+          getApprovedLeaveHistoryForUser(currentUser.id),
+          getAnnualLeaveQuotaSummaryForUser(
+            currentUser.id,
+            currentUser.annualLeaveQuota
+          ),
+          canUserApproveRequests(currentUser)
+            ? getPendingApprovalCountForUser(currentUser)
+            : Promise.resolve(0),
+          isSystemAdmin(currentUser)
+            ? getPendingAdminChangeCount()
+            : Promise.resolve(0),
+        ]);
       approvedLeaves = leaves;
+      annualQuota = quotaSummary;
       pendingApprovalCount = approvalCount;
       pendingAdminChangeCount = adminCount;
     }
@@ -201,6 +211,7 @@ export default async function DashboardLayout({
                   },
                 }}
                 approvedLeaves={approvedLeaves}
+                annualQuota={annualQuota}
                 lang={lang}
               />
               <LogoutButton lang={lang} />

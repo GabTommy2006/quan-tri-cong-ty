@@ -32,6 +32,7 @@ import {
   type Locale,
 } from "@/lib/i18n";
 import { BOD_ROLE_CODES, ROLE_CODES } from "@/features/organization/types";
+import type { AnnualLeaveQuotaSummary } from "@/features/leave-requests/quota";
 import { VietnameseDatePicker } from "@/components/ui/VietnameseDatePicker";
 import {
   changePasswordAction,
@@ -65,6 +66,7 @@ export interface ApprovedLeaveRecord {
 interface MyProfileButtonProps {
   user: MyProfileUserData;
   approvedLeaves?: ApprovedLeaveRecord[];
+  annualQuota?: AnnualLeaveQuotaSummary;
   lang: Locale;
 }
 
@@ -111,6 +113,7 @@ async function compressAvatarFile(file: File): Promise<string> {
 export function MyProfileButton({
   user,
   approvedLeaves = [],
+  annualQuota,
   lang,
 }: MyProfileButtonProps) {
   const router = useRouter();
@@ -565,14 +568,96 @@ export function MyProfileButton({
                       <div key={modalTab} className="animate-tab-panel-in">
                       {modalTab === "LEAVES" ? (
                         <div className="space-y-4">
-                          <div className="flex items-center justify-between rounded-xl border border-teal-200/80 bg-brand-soft px-4 py-3 dark:border-brand-deep dark:bg-brand-deep/35">
-                            <span className="text-xs font-semibold text-brand dark:text-teal-300">
-                              {t.monitor.approvedDaysThisYear} ({currentYear})
-                            </span>
-                            <span className="tabular-nums text-lg font-extrabold text-brand dark:text-teal-300">
-                              {approvedDaysThisYear} {t.requests.daysUnit}
-                            </span>
-                          </div>
+                          {annualQuota ? (
+                            <div className="space-y-3 rounded-2xl border border-slate-200/80 bg-surface-canvas/75 p-4 dark:border-slate-800 dark:bg-surface-darkCanvas">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                                  {lang === "en"
+                                    ? `Annual Leave Quota (${annualQuota.year})`
+                                    : `Quỹ ngày phép năm ${annualQuota.year}`}
+                                </span>
+                                {annualQuota.exceededDays > 0 ? (
+                                  <span className="tabular-nums rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-900 dark:bg-amber-950/70 dark:text-amber-300">
+                                    {lang === "en"
+                                      ? `Exceeded by ${annualQuota.exceededDays}d`
+                                      : `Vượt quỹ ${annualQuota.exceededDays} ngày`}
+                                  </span>
+                                ) : (
+                                  <span className="tabular-nums rounded-full bg-teal-50 px-2.5 py-0.5 text-[11px] font-bold text-brand dark:bg-brand-deep/60 dark:text-teal-300">
+                                    {lang === "en"
+                                      ? `${annualQuota.remainingDays} ${t.requests.daysUnit} remaining`
+                                      : `Còn lại ${annualQuota.remainingDays} ${t.requests.daysUnit}`}
+                                  </span>
+                                )}
+                              </div>
+
+                              <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200/80 dark:bg-slate-800">
+                                <div
+                                  className={cn(
+                                    "h-full rounded-full transition-all duration-300",
+                                    annualQuota.exceededDays > 0
+                                      ? "bg-amber-500"
+                                      : "bg-brand"
+                                  )}
+                                  style={{
+                                    width: `${Math.min(
+                                      100,
+                                      annualQuota.totalQuota > 0
+                                        ? ((annualQuota.usedDays +
+                                            annualQuota.pendingDays) /
+                                            annualQuota.totalQuota) *
+                                            100
+                                        : 100
+                                    )}%`,
+                                  }}
+                                />
+                              </div>
+
+                              <div className="grid grid-cols-4 gap-2 text-center text-xs">
+                                <div className="rounded-xl bg-white p-2 dark:bg-surface-darkCard">
+                                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                                    {lang === "en" ? "Quota" : "Quỹ năm"}
+                                  </p>
+                                  <p className="tabular-nums mt-0.5 text-sm font-extrabold text-slate-950 dark:text-white">
+                                    {annualQuota.totalQuota}
+                                  </p>
+                                </div>
+                                <div className="rounded-xl bg-white p-2 dark:bg-surface-darkCard">
+                                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                                    {lang === "en" ? "Used" : "Đã dùng"}
+                                  </p>
+                                  <p className="tabular-nums mt-0.5 text-sm font-extrabold text-emerald-700 dark:text-emerald-400">
+                                    {annualQuota.usedDays}
+                                  </p>
+                                </div>
+                                <div className="rounded-xl bg-white p-2 dark:bg-surface-darkCard">
+                                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                                    {lang === "en" ? "Pending" : "Đang chờ"}
+                                  </p>
+                                  <p className="tabular-nums mt-0.5 text-sm font-extrabold text-amber-700 dark:text-amber-400">
+                                    {annualQuota.pendingDays}
+                                  </p>
+                                </div>
+                                <div className="rounded-xl bg-white p-2 dark:bg-surface-darkCard">
+                                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                                    {lang === "en" ? "Left" : "Còn lại"}
+                                  </p>
+                                  <p className="tabular-nums mt-0.5 text-sm font-extrabold text-brand dark:text-teal-300">
+                                    {annualQuota.remainingDays}
+                                  </p>
+                                </div>
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="flex items-center justify-between rounded-xl border border-teal-200/80 bg-brand-soft px-4 py-3 dark:border-brand-deep dark:bg-brand-deep/35">
+                              <span className="text-xs font-semibold text-brand dark:text-teal-300">
+                                {t.monitor.approvedDaysThisYear} ({currentYear})
+                              </span>
+                              <span className="tabular-nums text-lg font-extrabold text-brand dark:text-teal-300">
+                                {approvedDaysThisYear} {t.requests.daysUnit}
+                              </span>
+                            </div>
+                          )}
 
                           {approvedLeaves.length === 0 ? (
                             <p className="rounded-xl border border-dashed border-slate-200 px-4 py-8 text-center text-xs text-slate-400 dark:border-slate-800 dark:text-slate-500">

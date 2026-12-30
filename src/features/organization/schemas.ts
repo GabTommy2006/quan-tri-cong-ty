@@ -66,6 +66,12 @@ export const updateRoleSchema = z.object({
   description: z.string().trim().max(250).optional().nullable(),
 });
 
+const ANNUAL_QUOTA_OPTIONAL = z.coerce
+  .number()
+  .min(0, "Quỹ phép năm tối thiểu là 0 ngày.")
+  .max(60, "Quỹ phép năm tối đa là 60 ngày.")
+  .optional();
+
 const PHONE_OPTIONAL = z
   .string()
   .trim()
@@ -128,6 +134,7 @@ export const createUserSchema = z.object({
   placeOfBirth: z.string().trim().max(120, "Nơi sinh tối đa 120 ký tự.").optional().nullable(),
   hometown: z.string().trim().max(120, "Quê quán tối đa 120 ký tự.").optional().nullable(),
   residenceAddress: z.string().trim().max(250, "Nơi cư trú tối đa 250 ký tự.").optional().nullable(),
+  annualLeaveQuota: ANNUAL_QUOTA_OPTIONAL,
 });
 
 export const updateUserAssignmentSchema = z.object({
@@ -145,6 +152,7 @@ export const updateUserAssignmentSchema = z.object({
   placeOfBirth: z.string().trim().max(120, "Nơi sinh tối đa 120 ký tự.").optional().nullable(),
   hometown: z.string().trim().max(120, "Quê quán tối đa 120 ký tự.").optional().nullable(),
   residenceAddress: z.string().trim().max(250, "Nơi cư trú tối đa 250 ký tự.").optional().nullable(),
+  annualLeaveQuota: ANNUAL_QUOTA_OPTIONAL,
 });
 
 export const toggleUserActiveSchema = z.object({

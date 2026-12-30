@@ -49,6 +49,7 @@ export async function getOrganizationAdminData() {
         hometown: true,
         residenceAddress: true,
         avatarUrl: true,
+        annualLeaveQuota: true,
         isActive: true,
         departmentId: true,
         roleId: true,

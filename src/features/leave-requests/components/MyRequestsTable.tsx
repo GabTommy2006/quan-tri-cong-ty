@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useDeferredValue, useMemo, useState } from "react";
 import Link from "next/link";
 import type { LeaveType } from "@prisma/client";
 import {
@@ -127,13 +127,14 @@ export function MyRequestsTable({
     "ALL"
   );
   const [searchQuery, setSearchQuery] = useState("");
+  const deferredSearchQuery = useDeferredValue(searchQuery);
   const [timeScope, setTimeScope] = useState<"RECENT_30D" | "ALL">(
     "RECENT_30D"
   );
   const [expandedCols, setExpandedCols] = useState<Record<string, boolean>>({});
 
   const filteredRequests = useMemo(() => {
-    const keyword = searchQuery.trim().toLowerCase();
+    const keyword = deferredSearchQuery.trim().toLowerCase();
     return requests.filter((req) => {
       if (leaveTypeFilter !== "ALL" && req.leaveType !== leaveTypeFilter) {
         return false;
@@ -149,7 +150,7 @@ export function MyRequestsTable({
       }
       return true;
     });
-  }, [requests, leaveTypeFilter, searchQuery]);
+  }, [requests, leaveTypeFilter, deferredSearchQuery]);
 
   const { columns, archivedCount } = useMemo(() => {
     const pending: LeaveRequestWithDetails[] = [];
