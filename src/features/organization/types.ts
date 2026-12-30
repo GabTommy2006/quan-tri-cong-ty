@@ -46,6 +46,7 @@ export const SAFE_USER_WITH_ORG_SELECT = {
   hometown: true,
   residenceAddress: true,
   avatarUrl: true,
+  annualLeaveQuota: true,
   isActive: true,
   departmentId: true,
   roleId: true,

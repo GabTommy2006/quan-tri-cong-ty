@@ -590,6 +590,7 @@ export async function createUserAction(input: {
   placeOfBirth?: string | null;
   hometown?: string | null;
   residenceAddress?: string | null;
+  annualLeaveQuota?: number;
 }): Promise<ActionResult> {
   const auth = await assertAdminContext();
   if (!auth.ok) return { success: false, error: auth.error };
@@ -645,6 +646,10 @@ export async function createUserAction(input: {
     const placeOfBirth = parsed.data.placeOfBirth || null;
     const hometown = parsed.data.hometown || null;
     const residenceAddress = parsed.data.residenceAddress || null;
+    const annualLeaveQuota =
+      parsed.data.annualLeaveQuota !== undefined
+        ? parsed.data.annualLeaveQuota
+        : 12;
 
     if (!isSystemAdmin(auth.actor)) {
       return submitAdminChangeRequest({
@@ -664,6 +669,7 @@ export async function createUserAction(input: {
           placeOfBirth,
           hometown,
           residenceAddress,
+          annualLeaveQuota,
         },
         isEn: auth.isEn,
       });
@@ -683,6 +689,7 @@ export async function createUserAction(input: {
         placeOfBirth,
         hometown,
         residenceAddress,
+        annualLeaveQuota,
         isActive: true,
       },
     });
@@ -724,6 +731,7 @@ export async function updateUserAssignmentAction(input: {
   placeOfBirth?: string | null;
   hometown?: string | null;
   residenceAddress?: string | null;
+  annualLeaveQuota?: number;
 }): Promise<ActionResult> {
   const auth = await assertAdminContext();
   if (!auth.ok) return { success: false, error: auth.error };
@@ -833,6 +841,7 @@ export async function updateUserAssignmentAction(input: {
     const placeOfBirth = parsed.data.placeOfBirth || null;
     const hometown = parsed.data.hometown || null;
     const residenceAddress = parsed.data.residenceAddress || null;
+    const annualLeaveQuota = parsed.data.annualLeaveQuota;
 
     if (!isSystemAdmin(auth.actor)) {
       return submitAdminChangeRequest({
@@ -850,6 +859,7 @@ export async function updateUserAssignmentAction(input: {
           placeOfBirth,
           hometown,
           residenceAddress,
+          ...(annualLeaveQuota !== undefined ? { annualLeaveQuota } : {}),
         },
         isEn: auth.isEn,
       });
@@ -867,6 +877,7 @@ export async function updateUserAssignmentAction(input: {
         placeOfBirth,
         hometown,
         residenceAddress,
+        ...(annualLeaveQuota !== undefined ? { annualLeaveQuota } : {}),
       },
     });
 

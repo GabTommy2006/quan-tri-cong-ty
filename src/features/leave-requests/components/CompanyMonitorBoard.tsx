@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useDeferredValue, useMemo, useState } from "react";
 import Link from "next/link";
 import type { LeaveType } from "@prisma/client";
 import {
@@ -122,6 +122,7 @@ export function CompanyMonitorBoard({
     "ALL"
   );
   const [searchQuery, setSearchQuery] = useState("");
+  const deferredSearchQuery = useDeferredValue(searchQuery);
   const [timeScope, setTimeScope] = useState<"RECENT_30D" | "ALL">(
     "RECENT_30D"
   );
@@ -142,7 +143,7 @@ export function CompanyMonitorBoard({
   }, [requests]);
 
   const filteredRequests = useMemo(() => {
-    const keyword = searchQuery.trim().toLowerCase();
+    const keyword = deferredSearchQuery.trim().toLowerCase();
     return requests.filter((req) => {
       if (deptFilter !== "ALL" && req.requester.department.code !== deptFilter) {
         return false;
@@ -163,7 +164,7 @@ export function CompanyMonitorBoard({
       }
       return true;
     });
-  }, [requests, deptFilter, leaveTypeFilter, searchQuery]);
+  }, [requests, deptFilter, leaveTypeFilter, deferredSearchQuery]);
 
   const { columns, archivedCount } = useMemo(() => {
     const pending: LeaveRequestWithDetails[] = [];

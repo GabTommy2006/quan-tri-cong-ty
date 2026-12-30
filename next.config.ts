@@ -4,9 +4,10 @@ import { PHASE_DEVELOPMENT_SERVER } from "next/constants";
 export default function nextConfig(phase: string): NextConfig {
   return {
     distDir: phase === PHASE_DEVELOPMENT_SERVER ? ".next-dev" : ".next",
+    compress: true,
     devIndicators: false,
     experimental: {
-      optimizePackageImports: ["lucide-react"],
+      optimizePackageImports: ["lucide-react", "zod"],
     },
     async headers() {
       return [

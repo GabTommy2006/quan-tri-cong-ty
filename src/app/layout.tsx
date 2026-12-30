@@ -11,7 +11,7 @@ const beVietnamPro = localFont({
     { path: "./fonts/BeVietnamPro-Bold.ttf", weight: "700" },
   ],
   display: "swap",
-  preload: false,
+  preload: true,
 });
 
 export const metadata: Metadata = {

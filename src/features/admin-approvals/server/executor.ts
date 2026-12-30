@@ -55,6 +55,7 @@ interface CreateUserPayload {
   placeOfBirth?: string | null;
   hometown?: string | null;
   residenceAddress?: string | null;
+  annualLeaveQuota?: number;
 }
 
 interface UpdateUserAssignmentPayload {
@@ -68,6 +69,7 @@ interface UpdateUserAssignmentPayload {
   placeOfBirth?: string | null;
   hometown?: string | null;
   residenceAddress?: string | null;
+  annualLeaveQuota?: number;
 }
 
 interface ToggleUserActivePayload {
@@ -215,6 +217,7 @@ export async function executeAdminChangePayload(
           placeOfBirth: p.placeOfBirth ?? null,
           hometown: p.hometown ?? null,
           residenceAddress: p.residenceAddress ?? null,
+          annualLeaveQuota: p.annualLeaveQuota ?? 12,
           isActive: true,
         },
       });
@@ -244,6 +247,9 @@ export async function executeAdminChangePayload(
           ...(p.hometown !== undefined ? { hometown: p.hometown } : {}),
           ...(p.residenceAddress !== undefined
             ? { residenceAddress: p.residenceAddress }
+            : {}),
+          ...(p.annualLeaveQuota !== undefined
+            ? { annualLeaveQuota: p.annualLeaveQuota }
             : {}),
         },
       });

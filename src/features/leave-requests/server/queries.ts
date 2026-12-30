@@ -11,6 +11,10 @@ import {
   findEligibleApproversForStep,
   resolveOverrideTargetStep,
 } from "@/features/workflow/server/resolver";
+import {
+  computeAnnualLeaveQuota,
+  type AnnualLeaveQuotaSummary,
+} from "../quota";
 import { LEAVE_REQUEST_DETAILS_INCLUDE, type LeaveRequestWithDetails } from "../types";
 
 /**
@@ -27,6 +31,7 @@ export async function getMyLeaveRequests(
     orderBy: {
       createdAt: "desc",
     },
+    take: 150,
   });
 }
 
@@ -198,6 +203,7 @@ export async function getProcessedApprovalHistoryForUser(
     orderBy: {
       updatedAt: "desc",
     },
+    take: 100,
   });
 }
 
@@ -264,6 +270,44 @@ export async function getApprovedLeaveHistoryForUser(requesterId: string) {
 }
 
 /**
+ * Tính tổng hợp quỹ ngày phép năm (ANNUAL) của nhân sự trong năm hiện tại.
+ */
+export async function getAnnualLeaveQuotaSummaryForUser(
+  requesterId: string,
+  totalQuota: number | null | undefined,
+  year = new Date().getFullYear()
+): Promise<AnnualLeaveQuotaSummary> {
+  const yearStart = new Date(Date.UTC(year, 0, 1));
+  const yearEnd = new Date(Date.UTC(year + 1, 0, 1));
+
+  const annualRequests = await db.leaveRequest.findMany({
+    where: {
+      requesterId,
+      leaveType: "ANNUAL",
+      status: {
+        in: [RequestStatus.APPROVED, RequestStatus.PENDING],
+      },
+      startDate: {
+        gte: yearStart,
+        lt: yearEnd,
+      },
+    },
+    select: {
+      leaveType: true,
+      status: true,
+      startDate: true,
+      totalDays: true,
+    },
+  });
+
+  return computeAnnualLeaveQuota({
+    totalQuota,
+    requests: annualRequests,
+    year,
+  });
+}
+
+/**
  * Lấy toàn bộ đơn nghỉ phép trên toàn công ty (dành riêng cho trang Giám sát của Ban Giám đốc).
  */
 export async function getAllCompanyLeaveRequests(): Promise<
@@ -274,5 +318,6 @@ export async function getAllCompanyLeaveRequests(): Promise<
     orderBy: {
       createdAt: "desc",
     },
+    take: 250,
   });
 }

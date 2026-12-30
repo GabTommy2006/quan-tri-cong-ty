@@ -76,6 +76,7 @@ export function CreateUserModal({
   const [placeOfBirth, setPlaceOfBirth] = useState("");
   const [hometown, setHometown] = useState("");
   const [residenceAddress, setResidenceAddress] = useState("");
+  const [annualLeaveQuota, setAnnualLeaveQuota] = useState("12");
   const [isPending, startTransition] = useTransition();
 
   useEffect(() => {
@@ -105,6 +106,7 @@ export function CreateUserModal({
         placeOfBirth: placeOfBirth || null,
         hometown: hometown || null,
         residenceAddress: residenceAddress || null,
+        annualLeaveQuota: Number(annualLeaveQuota) || 12,
       });
       onResult(res);
       if (res.success) {
@@ -118,6 +120,7 @@ export function CreateUserModal({
         setPlaceOfBirth("");
         setHometown("");
         setResidenceAddress("");
+        setAnnualLeaveQuota("12");
         onClose();
       }
     });
@@ -353,7 +356,7 @@ export function CreateUserModal({
                 />
               </div>
 
-              <div className="space-y-1.5 sm:col-span-2">
+              <div className="space-y-1.5">
                 <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400">
                   {t.organization.users.password} *
                 </label>
@@ -364,6 +367,24 @@ export function CreateUserModal({
                   value={password}
                   disabled={isPending}
                   onChange={(e) => setPassword(e.target.value)}
+                  className={inputClass}
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400">
+                  {lang === "en"
+                    ? "Annual leave quota (days/year)"
+                    : "Quỹ phép năm (ngày/năm)"}
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  max={60}
+                  step={0.5}
+                  value={annualLeaveQuota}
+                  disabled={isPending}
+                  onChange={(e) => setAnnualLeaveQuota(e.target.value)}
                   className={inputClass}
                 />
               </div>
@@ -442,6 +463,9 @@ export function UserProfileModal({
   const [residenceAddress, setResidenceAddress] = useState(
     user?.residenceAddress ?? ""
   );
+  const [annualLeaveQuota, setAnnualLeaveQuota] = useState(
+    String(user?.annualLeaveQuota ?? 12)
+  );
   const [showResetPw, setShowResetPw] = useState(false);
   const [newPassword, setNewPassword] = useState("");
   const [isPending, startTransition] = useTransition();
@@ -475,7 +499,8 @@ export function UserProfileModal({
       dateOfBirth !== initialDob ||
       placeOfBirth.trim() !== (user.placeOfBirth ?? "") ||
       hometown.trim() !== (user.hometown ?? "") ||
-      residenceAddress.trim() !== (user.residenceAddress ?? ""));
+      residenceAddress.trim() !== (user.residenceAddress ?? "") ||
+      Number(annualLeaveQuota) !== (user.annualLeaveQuota ?? 12));
 
   function handleSave(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -492,6 +517,7 @@ export function UserProfileModal({
         placeOfBirth: placeOfBirth || null,
         hometown: hometown || null,
         residenceAddress: residenceAddress || null,
+        annualLeaveQuota: Number(annualLeaveQuota),
       });
       onResult(res);
       if (res.success) {
@@ -651,6 +677,14 @@ export function UserProfileModal({
               <ReadOnlyField
                 label={t.organization.users.role}
                 value={`${translateRoleName(user.role.code, user.role.name, lang)} (${user.role.code} · L${user.role.level})`}
+              />
+              <ReadOnlyField
+                label={
+                  lang === "en"
+                    ? "Annual leave quota"
+                    : "Quỹ phép năm"
+                }
+                value={`${user.annualLeaveQuota ?? 12} ${t.requests.daysUnit}`}
               />
             </div>
 
@@ -849,6 +883,24 @@ export function UserProfileModal({
                         }))}
                       />
                     )}
+                  </div>
+
+                  <div className="space-y-1.5 sm:col-span-2">
+                    <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400">
+                      {lang === "en"
+                        ? "Annual leave quota (days/year)"
+                        : "Quỹ phép năm (ngày/năm)"}
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      max={60}
+                      step={0.5}
+                      value={annualLeaveQuota}
+                      disabled={isPending}
+                      onChange={(e) => setAnnualLeaveQuota(e.target.value)}
+                      className={inputClass}
+                    />
                   </div>
                 </div>
               </div>

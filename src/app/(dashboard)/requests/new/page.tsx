@@ -6,6 +6,7 @@ import { getMessages } from "@/lib/i18n";
 import { getTodayIsoDate } from "@/lib/format";
 import { getActiveWorkflowByCode } from "@/features/workflow/server/queries";
 import { WORKFLOW_CODES } from "@/features/workflow/types";
+import { getAnnualLeaveQuotaSummaryForUser } from "@/features/leave-requests/server/queries";
 import { LeaveRequestForm } from "@/features/leave-requests/components/LeaveRequestForm";
 
 const VALID_LEAVE_TYPES = new Set<string>(Object.values(LeaveType));
@@ -33,6 +34,10 @@ export default async function NewLeaveRequestPage({
   if (isSystemAdmin(currentUser)) {
     redirect("/admin/organization");
   }
+  const annualQuota = await getAnnualLeaveQuotaSummaryForUser(
+    currentUser.id,
+    currentUser.annualLeaveQuota
+  );
   const t = getMessages(lang);
 
   const initialLeaveType =
@@ -67,6 +72,7 @@ export default async function NewLeaveRequestPage({
         }}
         workflowSteps={activeWorkflow?.steps ?? []}
         workflowVersion={activeWorkflow?.version}
+        annualQuota={annualQuota}
         defaultDateIso={getTodayIsoDate()}
         initialValues={{
           leaveType: initialLeaveType,

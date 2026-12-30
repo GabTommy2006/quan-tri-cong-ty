@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import {
@@ -86,7 +86,7 @@ function getInitials(fullName: string): string {
   return `${parts[0][0] ?? ""}${parts[parts.length - 1][0] ?? ""}`.toUpperCase();
 }
 
-export function LeaveCalendarBoard({
+export const LeaveCalendarBoard = memo(function LeaveCalendarBoard({
   requests,
   mode,
   lang = "vi",
@@ -818,4 +818,4 @@ export function LeaveCalendarBoard({
         : null}
     </section>
   );
-}
+});
