@@ -59,6 +59,16 @@ enum AdminChangeType {
   UPDATE_MY_PROFILE
 }
 
+enum NotificationType {
+  NEW_APPROVAL_TASK
+  LEAVE_APPROVED
+  LEAVE_REJECTED
+  LEAVE_OVERRIDDEN
+  ADMIN_PROPOSAL_SUBMITTED
+  ADMIN_PROPOSAL_APPROVED
+  ADMIN_PROPOSAL_REJECTED
+}
+
 // ==========================================
 // 1. NHÓM BẢNG TỔ CHỨC & NHÂN SỰ
 // ==========================================
@@ -120,6 +130,7 @@ model User {
   actedApprovalSteps     RequestApprovalStep[] @relation("ActorApprovalSteps")
   requestedAdminChanges  AdminChangeRequest[]  @relation("AdminChangeRequester")
   reviewedAdminChanges   AdminChangeRequest[]  @relation("AdminChangeReviewer")
+  notifications          Notification[]
   loginAttempt           LoginAttempt?
 
   createdAt DateTime @default(now())
@@ -254,4 +265,23 @@ model AdminChangeRequest {
 
   @@index([status, createdAt])
   @@index([requesterId, createdAt])
+}
+
+// ==========================================
+// 5. TRUNG TÂM THÔNG BÁO NỘI BỘ (NOTIFICATIONS)
+// ==========================================
+
+model Notification {
+  id          String           @id @default(cuid())
+  recipientId String
+  type        NotificationType
+  title       String
+  message     String
+  href        String
+  isRead      Boolean          @default(false)
+  createdAt   DateTime         @default(now())
+
+  recipient User @relation(fields: [recipientId], references: [id], onDelete: Cascade)
+
+  @@index([recipientId, isRead, createdAt])
 }

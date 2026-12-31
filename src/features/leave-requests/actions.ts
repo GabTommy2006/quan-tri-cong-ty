@@ -10,6 +10,7 @@ import {
   submitLeaveRequestWorkflow,
   updatePendingLeaveRequest,
 } from "@/features/workflow/server/engine";
+import { notifyApproversForStepSafe } from "@/features/notifications/server/service";
 import { WorkflowError } from "@/features/workflow/types";
 import {
   calculateWorkingDays,
@@ -84,6 +85,22 @@ export async function createLeaveRequestAction(
     const currentStep = createdRequest.approvalSteps.find(
       (step) => step.status === "CURRENT"
     );
+
+    if (currentStep) {
+      const isFinalStep =
+        currentStep.stepOrder ===
+        createdRequest.approvalSteps[createdRequest.approvalSteps.length - 1]
+          ?.stepOrder;
+      await notifyApproversForStepSafe({
+        approverRoleId: currentStep.approverRoleId,
+        scope: currentStep.scope,
+        targetDepartmentId: currentStep.targetDepartmentId,
+        excludeUserId: isFinalStep ? undefined : requester.id,
+        requesterName: requester.name,
+        stepName: currentStep.stepName,
+        requestId: createdRequest.id,
+      });
+    }
 
     revalidatePath("/");
     revalidatePath("/requests");

@@ -10,6 +10,7 @@ import {
   RequestStatus,
 } from "@prisma/client";
 import { db } from "@/lib/db";
+import { notifySystemAdminsSafe } from "@/features/notifications/server/service";
 import {
   canUserManageOrganization,
   isSystemAdmin,
@@ -58,6 +59,15 @@ async function submitAdminChangeRequest(params: {
       summary: params.summary,
       payload: params.payload,
     },
+  });
+
+  const requester = await db.user.findUnique({
+    where: { id: params.requesterId },
+    select: { name: true },
+  });
+  await notifySystemAdminsSafe({
+    requesterName: requester?.name ?? "Quản lý",
+    summary: params.summary,
   });
 
   revalidateOrgPaths();
