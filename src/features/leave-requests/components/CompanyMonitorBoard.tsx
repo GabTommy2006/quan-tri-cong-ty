@@ -31,6 +31,7 @@ import {
 } from "../kanban-utils";
 import type { LeaveRequestWithDetails } from "../types";
 import { LeaveCalendarBoard } from "./LeaveCalendarBoard";
+import { ExportLeaveReportModal } from "./ExportLeaveReportModal";
 import { LeaveTypeBadge, RequestStatusBadge } from "./RequestStatusBadge";
 
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
@@ -333,6 +334,13 @@ export function CompanyMonitorBoard({
             <span className="tabular-nums rounded-xl bg-teal-50 px-3.5 py-2 text-xs font-bold text-brand dark:bg-brand-deep/50 dark:text-teal-300">
               {t.monitor.stats.total}: {filteredRequests.length}
             </span>
+
+            <ExportLeaveReportModal
+              requests={requests}
+              departments={departments}
+              defaultDeptCode={deptFilter}
+              lang={lang}
+            />
           </div>
         </div>
 

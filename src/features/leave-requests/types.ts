@@ -23,6 +23,7 @@ export const LEAVE_REQUEST_DETAILS_INCLUDE = {
   },
   requester: {
     select: {
+      employeeCode: true,
       name: true,
       avatarUrl: true,
       role: { select: { code: true, name: true } },
