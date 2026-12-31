@@ -19,6 +19,8 @@ import {
   getPendingApprovalCountForUser,
 } from "@/features/leave-requests/server/queries";
 import { getPendingAdminChangeCount } from "@/features/admin-approvals/server/queries";
+import { getNotificationsForUser } from "@/features/notifications/server/queries";
+import { NotificationBell } from "@/features/notifications/components/NotificationBell";
 import { LogoutButton } from "@/features/auth/components/LogoutButton";
 import { MyProfileButton } from "@/features/auth/components/MyProfileButton";
 import { DashboardNav } from "@/components/layout/DashboardNav";
@@ -47,19 +49,24 @@ export default async function DashboardLayout({
   let annualQuota:
     | Awaited<ReturnType<typeof getAnnualLeaveQuotaSummaryForUser>>
     | undefined = undefined;
+  let notificationData: Awaited<ReturnType<typeof getNotificationsForUser>> = {
+    items: [],
+    unreadCount: 0,
+  };
 
   const prefsPromise = getUserPreferences();
 
   try {
     currentUser = await getCurrentUser();
     if (currentUser) {
-      const [leaves, quotaSummary, approvalCount, adminCount] =
+      const [leaves, quotaSummary, notifications, approvalCount, adminCount] =
         await Promise.all([
           getApprovedLeaveHistoryForUser(currentUser.id),
           getAnnualLeaveQuotaSummaryForUser(
             currentUser.id,
             currentUser.annualLeaveQuota
           ),
+          getNotificationsForUser(currentUser.id),
           canUserApproveRequests(currentUser)
             ? getPendingApprovalCountForUser(currentUser)
             : Promise.resolve(0),
@@ -69,6 +76,7 @@ export default async function DashboardLayout({
         ]);
       approvedLeaves = leaves;
       annualQuota = quotaSummary;
+      notificationData = notifications;
       pendingApprovalCount = approvalCount;
       pendingAdminChangeCount = adminCount;
     }
@@ -93,19 +101,29 @@ export default async function DashboardLayout({
     <div className="min-h-screen lg:flex">
       {/* Thanh Sidebar cố định sát mép trái — bố cục 3 tầng chống tràn màn hình */}
       <aside className="sticky top-0 z-30 flex flex-col border-b border-slate-200/70 bg-white/95 px-4 py-3 backdrop-blur-md transition-colors duration-200 dark:border-slate-800 dark:bg-surface-ink/95 lg:fixed lg:inset-y-0 lg:left-0 lg:h-screen lg:w-64 lg:overflow-hidden lg:border-b-0 lg:border-r lg:px-4 lg:py-5">
-        {/* Tầng 1 (Cố định trên): Thương hiệu + Đổi giao diện/ngôn ngữ */}
+        {/* Tầng 1 (Cố định trên): Thương hiệu + Chuông thông báo + Đổi giao diện/ngôn ngữ */}
         <div className="flex shrink-0 items-center justify-between gap-3 lg:block lg:space-y-3.5">
-          <div className="flex items-center gap-3 px-1">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-surface-ink text-white shadow-md shadow-slate-900/15 dark:bg-brand">
-              <Layers className="h-5 w-5" />
+          <div className="flex items-center justify-between gap-2 px-1">
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-surface-ink text-white shadow-md shadow-slate-900/15 dark:bg-brand">
+                <Layers className="h-5 w-5" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-base font-bold tracking-tight text-slate-950 dark:text-white">
+                  Kora
+                </p>
+                <p className="truncate text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                  {t.brandSubtitle}
+                </p>
+              </div>
             </div>
-            <div className="min-w-0">
-              <p className="text-base font-bold tracking-tight text-slate-950 dark:text-white">
-                Kora
-              </p>
-              <p className="truncate text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                {t.brandSubtitle}
-              </p>
+
+            <div className="hidden lg:block">
+              <NotificationBell
+                initialItems={notificationData.items}
+                initialUnreadCount={notificationData.unreadCount}
+                lang={lang}
+              />
             </div>
           </div>
 
@@ -122,6 +140,11 @@ export default async function DashboardLayout({
               canManageOrg={canManageOrg}
               pendingApprovalCount={pendingApprovalCount}
               pendingAdminChangeCount={pendingAdminChangeCount}
+              lang={lang}
+            />
+            <NotificationBell
+              initialItems={notificationData.items}
+              initialUnreadCount={notificationData.unreadCount}
               lang={lang}
             />
             <PreferencesToggle initialTheme={theme} initialLang={lang} />

@@ -1,9 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { ChangeRequestStatus, Prisma } from "@prisma/client";
+import { ChangeRequestStatus, NotificationType, Prisma } from "@prisma/client";
 import { z } from "zod";
 import { db } from "@/lib/db";
+import { createNotificationsSafe } from "@/features/notifications/server/service";
 import { isSystemAdmin, requireCurrentUser } from "@/lib/session";
 import { getUserPreferences } from "@/lib/preferences";
 import type { ActionResult } from "@/lib/action-result";
@@ -65,7 +66,7 @@ export async function approveAdminChangeAction(input: {
   }
 
   try {
-    await db.$transaction(async (tx) => {
+    const approvedReq = await db.$transaction(async (tx) => {
       const changeReq = await tx.adminChangeRequest.findUnique({
         where: { id: parsed.data.changeRequestId },
       });
@@ -102,7 +103,21 @@ export async function approveAdminChangeAction(input: {
         changeReq.changeType,
         changeReq.payload
       );
+
+      return changeReq;
     });
+
+    await createNotificationsSafe([
+      {
+        recipientId: approvedReq.requesterId,
+        type: NotificationType.ADMIN_PROPOSAL_APPROVED,
+        title: "Đề xuất quản trị đã được ADMIN phê duyệt",
+        message: parsed.data.reviewNote
+          ? `${approvedReq.summary} — Ghi chú: ${parsed.data.reviewNote}`
+          : `${approvedReq.summary} đã được áp dụng vào hệ thống.`,
+        href: "/admin/approvals",
+      },
+    ]);
 
     revalidateAllAdminPaths();
     return {
@@ -167,6 +182,11 @@ export async function rejectAdminChangeAction(input: {
   }
 
   try {
+    const existingReq = await db.adminChangeRequest.findUnique({
+      where: { id: parsed.data.changeRequestId },
+      select: { requesterId: true, summary: true },
+    });
+
     const result = await db.adminChangeRequest.updateMany({
       where: {
         id: parsed.data.changeRequestId,
@@ -187,6 +207,18 @@ export async function rejectAdminChangeAction(input: {
           ? "This change request has already been processed."
           : "Đề xuất này đã được xử lý trước đó.",
       };
+    }
+
+    if (existingReq) {
+      await createNotificationsSafe([
+        {
+          recipientId: existingReq.requesterId,
+          type: NotificationType.ADMIN_PROPOSAL_REJECTED,
+          title: "Đề xuất quản trị bị ADMIN từ chối",
+          message: `${existingReq.summary} — Lý do: ${parsed.data.reviewNote}`,
+          href: "/admin/approvals",
+        },
+      ]);
     }
 
     revalidateAllAdminPaths();

@@ -1,8 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { AdminChangeType, ApproverScope } from "@prisma/client";
+import { AdminChangeType, ApproverScope, NotificationType } from "@prisma/client";
 import { db } from "@/lib/db";
+import {
+  createNotificationsSafe,
+  notifyApproversForStepSafe,
+  notifySystemAdminsSafe,
+} from "@/features/notifications/server/service";
 import {
   canUserManageOrganization,
   isSystemAdmin,
@@ -75,6 +80,37 @@ export async function approveLeaveRequestAction(input: {
       comment: parsed.data.comment,
     });
 
+    if (result.isFullyApproved) {
+      await createNotificationsSafe([
+        {
+          recipientId: result.request.requesterId,
+          type: NotificationType.LEAVE_APPROVED,
+          title: "Đơn nghỉ phép đã được phê duyệt hoàn tất",
+          message: `${actor.name} đã phê duyệt bước cuối (${result.approvedStepName}). Đơn của bạn đã chính thức có hiệu lực.`,
+          href: `/requests/${result.request.id}`,
+        },
+      ]);
+    } else {
+      const nextStep = result.request.approvalSteps.find(
+        (step) => step.status === "CURRENT"
+      );
+      if (nextStep) {
+        const isFinalStep =
+          nextStep.stepOrder ===
+          result.request.approvalSteps[result.request.approvalSteps.length - 1]
+            ?.stepOrder;
+        await notifyApproversForStepSafe({
+          approverRoleId: nextStep.approverRoleId,
+          scope: nextStep.scope,
+          targetDepartmentId: nextStep.targetDepartmentId,
+          excludeUserId: isFinalStep ? undefined : result.request.requesterId,
+          requesterName: result.request.requester.name,
+          stepName: nextStep.stepName,
+          requestId: result.request.id,
+        });
+      }
+    }
+
     revalidatePath("/");
     revalidatePath("/requests");
     revalidatePath(`/requests/${parsed.data.requestId}`);
@@ -137,6 +173,16 @@ export async function rejectLeaveRequestAction(input: {
       reason: parsed.data.reason,
     });
 
+    await createNotificationsSafe([
+      {
+        recipientId: result.request.requesterId,
+        type: NotificationType.LEAVE_REJECTED,
+        title: "Đơn nghỉ phép bị từ chối",
+        message: `${actor.name} đã từ chối đơn ở bước "${result.rejectedStepName}". Lý do: ${parsed.data.reason}`,
+        href: `/requests/${result.request.id}`,
+      },
+    ]);
+
     revalidatePath("/");
     revalidatePath("/requests");
     revalidatePath(`/requests/${parsed.data.requestId}`);
@@ -196,6 +242,43 @@ export async function overrideApproveLeaveRequestAction(input: {
       actorId: actor.id,
       reason: parsed.data.reason,
     });
+
+    await createNotificationsSafe([
+      {
+        recipientId: result.request.requesterId,
+        type: result.isFullyApproved
+          ? NotificationType.LEAVE_APPROVED
+          : NotificationType.LEAVE_OVERRIDDEN,
+        title: result.isFullyApproved
+          ? "Đơn nghỉ phép được duyệt vượt quyền hoàn tất"
+          : "Đơn nghỉ phép được cấp trên duyệt vượt quyền",
+        message: result.isFullyApproved
+          ? `${actor.name} đã duyệt vượt quyền hoàn tất đơn của bạn (${result.skippedCount} bước cấp dưới được bỏ qua).`
+          : `${actor.name} đã duyệt vượt quyền ở bước "${result.approvedStepName}". Đơn đã chuyển lên bước "${result.nextStepName}".`,
+        href: `/requests/${result.request.id}`,
+      },
+    ]);
+
+    if (!result.isFullyApproved) {
+      const nextStep = result.request.approvalSteps.find(
+        (step) => step.status === "CURRENT"
+      );
+      if (nextStep) {
+        const isFinalStep =
+          nextStep.stepOrder ===
+          result.request.approvalSteps[result.request.approvalSteps.length - 1]
+            ?.stepOrder;
+        await notifyApproversForStepSafe({
+          approverRoleId: nextStep.approverRoleId,
+          scope: nextStep.scope,
+          targetDepartmentId: nextStep.targetDepartmentId,
+          excludeUserId: isFinalStep ? undefined : result.request.requesterId,
+          requesterName: result.request.requester.name,
+          stepName: nextStep.stepName,
+          requestId: result.request.id,
+        });
+      }
+    }
 
     revalidatePath("/");
     revalidatePath("/requests");
@@ -259,6 +342,16 @@ export async function overrideRejectLeaveRequestAction(input: {
       actorId: actor.id,
       reason: parsed.data.reason,
     });
+
+    await createNotificationsSafe([
+      {
+        recipientId: result.request.requesterId,
+        type: NotificationType.LEAVE_REJECTED,
+        title: "Đơn nghỉ phép bị từ chối vượt quyền",
+        message: `${actor.name} đã từ chối vượt quyền ở bước "${result.rejectedStepName}". Lý do: ${parsed.data.reason}`,
+        href: `/requests/${result.request.id}`,
+      },
+    ]);
 
     revalidatePath("/");
     revalidatePath("/requests");
@@ -385,11 +478,12 @@ export async function publishWorkflowVersionAction(input: {
         .map((s) => roleCodeMap.get(s.approverRoleId) ?? "?")
         .join(" → ");
 
+      const summary = `Phát hành quy trình mới: "${name}" (${steps.length} bước: ${stepChain})`;
       await db.adminChangeRequest.create({
         data: {
           requesterId: actor.id,
           changeType: AdminChangeType.PUBLISH_WORKFLOW,
-          summary: `Phát hành quy trình mới: "${name}" (${steps.length} bước: ${stepChain})`,
+          summary,
           payload: {
             code,
             name,
@@ -397,6 +491,11 @@ export async function publishWorkflowVersionAction(input: {
             steps,
           },
         },
+      });
+
+      await notifySystemAdminsSafe({
+        requesterName: actor.name,
+        summary,
       });
 
       revalidateWorkflowPaths();
@@ -556,15 +655,21 @@ export async function activateWorkflowVersionAction(input: {
     }
 
     if (!isSystemAdmin(actor)) {
+      const summary = `Kích hoạt lại quy trình phiên bản v${target.version}`;
       await db.adminChangeRequest.create({
         data: {
           requesterId: actor.id,
           changeType: AdminChangeType.ACTIVATE_WORKFLOW,
-          summary: `Kích hoạt lại quy trình phiên bản v${target.version}`,
+          summary,
           payload: {
             workflowId: target.id,
           },
         },
+      });
+
+      await notifySystemAdminsSafe({
+        requesterName: actor.name,
+        summary,
       });
 
       revalidateWorkflowPaths();

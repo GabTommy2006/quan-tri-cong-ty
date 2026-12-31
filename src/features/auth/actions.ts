@@ -7,6 +7,7 @@ import { AdminChangeType } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { db } from "@/lib/db";
+import { notifySystemAdminsSafe } from "@/features/notifications/server/service";
 import { verifyLoginCredentials } from "./server/credentials";
 import { getUserPreferences } from "@/lib/preferences";
 import {
@@ -190,16 +191,22 @@ export async function changePasswordAction(input: {
       };
     }
 
+    const pwSummary = `Yêu cầu đổi mật khẩu tài khoản: ${actor.name} (${actor.employeeCode})`;
     await db.adminChangeRequest.create({
       data: {
         requesterId: actor.id,
         changeType: AdminChangeType.RESET_USER_PASSWORD,
-        summary: `Yêu cầu đổi mật khẩu tài khoản: ${actor.name} (${actor.employeeCode})`,
+        summary: pwSummary,
         payload: {
           userId: actor.id,
           passwordHash: nextHash,
         },
       },
+    });
+
+    await notifySystemAdminsSafe({
+      requesterName: actor.name,
+      summary: pwSummary,
     });
 
     revalidatePath("/admin/approvals");
@@ -395,16 +402,22 @@ export async function submitMyProfileUpdateAction(input: {
     }
 
     // Nhân sự khác (NV, TN, TP, PGĐ, GĐ) gửi đề xuất chờ ADMIN duyệt
+    const profileSummary = `Cập nhật hồ sơ cá nhân (${actor.name} · ${actor.employeeCode}): ${changedLabels.join(", ")}`;
     await db.adminChangeRequest.create({
       data: {
         requesterId: actor.id,
         changeType: AdminChangeType.UPDATE_MY_PROFILE,
-        summary: `Cập nhật hồ sơ cá nhân (${actor.name} · ${actor.employeeCode}): ${changedLabels.join(", ")}`,
+        summary: profileSummary,
         payload: {
           userId: actor.id,
           ...payload,
         },
       },
+    });
+
+    await notifySystemAdminsSafe({
+      requesterName: actor.name,
+      summary: profileSummary,
     });
 
     revalidatePath("/", "layout");
